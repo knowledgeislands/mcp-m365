@@ -12,11 +12,11 @@ To search the whole mailbox, use `msgfolderroot`, the top of the mailbox, as the
 
 ```json
 {
-  "name": "HNR/5G-EMERGE",
+  "name": "Project/Alpha",
   "parentFolder": "inbox",
   "sourceFolders": ["msgfolderroot"],
   "includeNestedFolders": true,
-  "filterQuery": "categories/any(c:c eq 'HNR/5G-EMERGE')"
+  "filterQuery": "categories/any(c:c eq 'Project/Alpha')"
 }
 ```
 

@@ -48,11 +48,11 @@ beforeEach(() => {
 })
 
 const VALID = {
-  name: 'HNR/5G-EMERGE',
+  name: 'Project/Alpha',
   parentFolder: 'inbox',
   sourceFolders: ['msgfolderroot'],
   includeNestedFolders: true,
-  filterQuery: "categories/any(c:c eq 'HNR/5G-EMERGE')"
+  filterQuery: "categories/any(c:c eq 'Project/Alpha')"
 }
 
 describe('handleCreateSearchFolder', () => {
@@ -74,14 +74,14 @@ describe('handleCreateSearchFolder', () => {
         'me/mailFolders/inbox-id/childFolders',
         {
           '@odata.type': 'microsoft.graph.mailSearchFolder',
-          displayName: 'HNR/5G-EMERGE',
+          displayName: 'Project/Alpha',
           includeNestedFolders: true,
           sourceFolderIds: ['root-id'],
-          filterQuery: "categories/any(c:c eq 'HNR/5G-EMERGE')"
+          filterQuery: "categories/any(c:c eq 'Project/Alpha')"
         }
       ]
     ])
-    expect(text(r)).toContain('Created search folder "HNR/5G-EMERGE" under inbox')
+    expect(text(r)).toContain('Created search folder "Project/Alpha" under inbox')
     expect(text(r)).toContain('(id: new-sf)')
     // Graph's answer carried no filter or sources, so the summary says so.
     expect(text(r)).toContain('filter: (none)')
@@ -128,13 +128,13 @@ describe('handleCreateSearchFolder', () => {
 
   it('refuses a duplicate name under the same parent, whatever its kind, without creating', async () => {
     children['me/mailFolders/inbox-id/childFolders'] = {
-      value: [{ id: 'nameless' }, { id: 'sf-1', displayName: 'hnr/5g-emerge ', '@odata.type': SEARCH }]
+      value: [{ id: 'nameless' }, { id: 'sf-1', displayName: 'project/alpha ', '@odata.type': SEARCH }]
     }
     let r = await handleCreateSearchFolder(ctx, VALID)
     expect(r.isError).toBe(true)
     expect(text(r)).toContain('already exists under inbox (a search folder, id: sf-1). Nothing was created.')
 
-    children['me/mailFolders/inbox-id/childFolders'] = { value: [{ id: 'mf-1', displayName: 'HNR/5G-EMERGE' }] }
+    children['me/mailFolders/inbox-id/childFolders'] = { value: [{ id: 'mf-1', displayName: 'Project/Alpha' }] }
     r = await handleCreateSearchFolder(ctx, VALID)
     expect(text(r)).toContain('(an ordinary mail folder, id: mf-1)')
     expect(writes()).toEqual([])
@@ -225,7 +225,7 @@ describe('handleListSearchFolders', () => {
       ]
     }
     children['me/mailFolders/inbox-id/childFolders'] = {
-      value: [sf('sf-1', 'HNR/BEACON'), { id: 'plain', displayName: 'Plain', childFolderCount: 0 }]
+      value: [sf('sf-1', 'Project/Beta'), { id: 'plain', displayName: 'Plain', childFolderCount: 0 }]
     }
     children['me/mailFolders/searchfolders/childFolders'] = {
       value: [{ id: 'sf-2', '@odata.type': SEARCH }]
@@ -241,10 +241,10 @@ describe('handleListSearchFolders', () => {
       items: [
         {
           id: 'sf-1',
-          displayName: 'HNR/BEACON',
-          path: 'Inbox/HNR/BEACON',
+          displayName: 'Project/Beta',
+          path: 'Inbox/Project/Beta',
           parentFolderId: 'inbox-id',
-          filterQuery: "categories/any(c:c eq 'HNR/BEACON')",
+          filterQuery: "categories/any(c:c eq 'Project/Beta')",
           sourceFolderIds: ['root-id'],
           includeNestedFolders: true,
           isSupported: true
@@ -292,9 +292,13 @@ describe('handleListSearchFolders', () => {
   })
 
   it('lists under a parent by well-known name, path or id', async () => {
-    children['me/mailFolders/inbox-id/childFolders'] = { value: [sf('sf-1', 'HNR/Sky')] }
+    children['me/mailFolders/inbox-id/childFolders'] = { value: [sf('sf-1', 'Project/Gamma')] }
     let r = await handleListSearchFolders(ctx, { parentFolder: 'inbox' })
-    expect(r.structuredContent).toMatchObject({ scope: 'inbox', returnedCount: 1, items: [{ path: 'inbox/HNR/Sky' }] })
+    expect(r.structuredContent).toMatchObject({
+      scope: 'inbox',
+      returnedCount: 1,
+      items: [{ path: 'inbox/Project/Gamma' }]
+    })
     expect(text(r)).toMatch(/^Found 1 search folder in inbox:/)
     expect(text(r)).toContain('sources: root-id, nested folders included')
 
@@ -324,9 +328,9 @@ describe('handleListSearchFolders', () => {
 describe('handleDeleteSearchFolder', () => {
   const searchFolder = {
     id: 'sf-1',
-    displayName: 'HNR/Merapar',
+    displayName: 'Project/Delta',
     '@odata.type': SEARCH,
-    filterQuery: "categories/any(c:c eq 'HNR/Merapar')",
+    filterQuery: "categories/any(c:c eq 'Project/Delta')",
     sourceFolderIds: ['root-id'],
     includeNestedFolders: true
   }
@@ -338,7 +342,7 @@ describe('handleDeleteSearchFolder', () => {
     const r = await handleDeleteSearchFolder(ctx, { id: 'sf-1' })
     expect(mockCall).toHaveBeenCalledWith(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/mailFolders/sf-1')
     expect(writes()).toEqual([])
-    expect(text(r)).toMatch(/^\[dry_run\] would delete search folder "HNR\/Merapar" \(id: sf-1\)/)
+    expect(text(r)).toMatch(/^\[dry_run\] would delete search folder "Project\/Delta" \(id: sf-1\)/)
     expect(text(r)).toContain('no message is moved or deleted')
   })
 

@@ -135,7 +135,7 @@ export const registerFolderTools = (server: McpServer, ctx: GraphContext): void 
             .string()
             .min(1)
             .max(4096)
-            .describe('OData filter over messages, e.g. "categories/any(c:c eq \'HNR/5G-EMERGE\')"')
+            .describe('OData filter over messages, e.g. "categories/any(c:c eq \'Project/Alpha\')"')
         })
         .strict(),
       annotations: WRITE_REMOTE
