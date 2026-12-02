@@ -8,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Mock } from 'vitest'
 import { GRAPH_API_ENDPOINT } from '../../config/index.js'
-import { handleCategoriseMessages, handleCreateCategory } from '../email/categorise.js'
+import { handleCategoriseMessages, handleCreateCategory, handleUpdateCategory } from '../email/categorise.js'
 import { handleDeleteEmail } from '../email/delete.js'
 import { getAllFolders, getFolderIdByName } from '../email/folder-utils.js'
 import { handleMarkAsRead } from '../email/mark-as-read.js'
@@ -62,6 +62,10 @@ const RULES = [
   { id: 'r-except', displayName: 'Except', exceptions: { categories: ['Evidence'] } },
   { id: 'r-copy', displayName: 'Copy', actions: { copyToFolder: 'legal' } }
 ]
+const CATEGORIES = [
+  { id: 'cat-evidence', displayName: 'Evidence', color: 'preset0' },
+  { id: 'cat-other', displayName: 'Other', color: 'preset1' }
+]
 const SEARCH_FOLDER = {
   name: 'View',
   sourceFolders: ['Plain'],
@@ -94,6 +98,7 @@ beforeEach(() => {
   mockCall.mockImplementation(async (_e, _t, method: string, p: string) => {
     if (method === 'GET' && p.startsWith('me/messages/')) return MESSAGES[p.slice('me/messages/'.length)] ?? {}
     if (method === 'GET' && p === 'me/mailFolders/inbox/messageRules') return { value: RULES }
+    if (method === 'GET' && p === 'me/outlook/masterCategories') return { value: CATEGORIES }
     if (method === 'GET' && p.startsWith('me/mailFolders/sf-')) {
       return { id: p.slice('me/mailFolders/'.length), '@odata.type': '#microsoft.graph.mailSearchFolder' }
     }
@@ -231,6 +236,18 @@ const CASES: Array<{
     refused: () => handleCreateCategory(ctx, { displayName: 'EVIDENCE' }),
     targets: ['EVIDENCE'],
     allowed: () => handleCreateCategory(ctx, { displayName: 'Other' })
+  },
+  {
+    tool: 'm365_email_category_update',
+    refused: () => handleUpdateCategory(ctx, { displayName: 'EVIDENCE', color: 'preset5' }),
+    targets: ['Evidence'],
+    allowed: () => handleUpdateCategory(ctx, { displayName: 'Other', color: 'preset5' })
+  },
+  {
+    tool: 'm365_email_category_update',
+    refused: () => handleUpdateCategory(ctx, { id: 'cat-evidence', color: 'preset5' }),
+    targets: ['Evidence'],
+    allowed: () => handleUpdateCategory(ctx, { id: 'cat-other', color: 'preset5' })
   }
 ]
 
@@ -277,6 +294,14 @@ describe('previews', () => {
     expectRefused(await handleUpdateRule(ctx, { ruleName: 'Into Legal', isEnabled: false }), 'm365_email_rule_update', [
       'legal-sub'
     ])
+  })
+
+  it('a category colour that is already set meets the same refusal', async () => {
+    expectRefused(
+      await handleUpdateCategory(ctx, { displayName: 'evidence', color: 'preset0' }),
+      'm365_email_category_update',
+      ['Evidence']
+    )
   })
 
   it('a protection lift by rename does not happen: the folder is held by id', async () => {

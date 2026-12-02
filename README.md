@@ -34,7 +34,7 @@ Setting this up takes three steps, in this order, and each has its own guide:
 
 The tables below are a capability catalogue, so that you can see whether this server does what you need. They are maintained by hand and the authoritative list is executable: call `tools/list` from any MCP client to see exactly what your build registered at your configured access level.
 
-Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '…' }] }`) and carry honest annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Of the 48 tools, 19 derive `read`, a further 20 derive `write`, and the remaining 9 derive `destructive` — see [Configure the server](docs/guides/user/configuration.md) for what each level registers.
+Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '…' }] }`) and carry honest annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Of the 49 tools, 19 derive `read`, a further 21 derive `write`, and the remaining 9 derive `destructive` — see [Configure the server](docs/guides/user/configuration.md) for what each level registers.
 
 ### Auth & meta
 
@@ -63,6 +63,7 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_messages_delta`    | Read mail changes in a folder since a checkpoint, headers only.         |
 | `m365_email_categories_list`   | List the master category list (needs `MailboxSettings.Read`).           |
 | `m365_email_category_create`   | Add a master category (needs `MailboxSettings.ReadWrite`).              |
+| `m365_email_category_update`   | Change a master category's colour, by name or id (needs `MailboxSettings.ReadWrite`). |
 | `m365_email_protected_list`    | Report the protected list, whether it is enforced, and what it covers.  |
 | `m365_calendar_availability_get` | Read bounded UTC free/busy availability; work/school accounts only. |
 | `m365_calendar_events_list`    | List calendar events.                                                   |

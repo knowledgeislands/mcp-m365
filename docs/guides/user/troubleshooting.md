@@ -48,7 +48,7 @@ If you would rather move the server, remember the port appears in three places t
 
 ## A tool is missing
 
-**A tool you expect is not offered at all.** Check `MCP_M365_ACCESS_LEVEL`. The default is `read`, which registers 19 tools; `write` registers 39; `destructive` registers all 48. A tool below the configured level is never registered, so it cannot appear. The table in [Configure the server](configuration.md) says which tools each level adds.
+**A tool you expect is not offered at all.** Check `MCP_M365_ACCESS_LEVEL`. The default is `read`, which registers 19 tools; `write` registers 40; `destructive` registers all 49. A tool below the configured level is never registered, so it cannot appear. The table in [Configure the server](configuration.md) says which tools each level adds.
 
 **`m365_auth_start` is missing on a fresh installation.** That is the same cause and it is expected: the tool persists tokens, so it derives `write` and is absent at the default level. Sign in through <http://localhost:3333/auth> instead of raising the level to get at it.
 
@@ -69,6 +69,8 @@ If you would rather move the server, remember the port appears in three places t
 **`NOT_A_SEARCH_FOLDER` from `m365_email_search_folder_delete`.** The id names an ordinary mail folder, or something else that is not a search folder, and the tool deletes only search folders. Nothing was deleted. Check the id against `m365_email_search_folders_list`; to delete a mail folder, use `m365_email_folder_delete`.
 
 **`m365_email_search_folder_create` says a folder of that name already exists.** A folder of any kind with the same name, compared without case, already sits under that parent, and nothing was created. Use the existing one, or delete it first if it is a search folder you mean to replace.
+
+**`m365_email_category_update` says no category of that name or id is in the master category list.** It changes the colour of an existing category only, and nothing was changed or created. Check the name or id against `m365_email_categories_list`, or create the category with `m365_email_category_create`, which takes a colour too. If it says more than one category matches without regard to case, give the exact name or the id.
 
 ## The routing engine refuses
 

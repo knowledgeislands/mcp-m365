@@ -7,6 +7,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Added
 
 - Search folders: `m365_email_search_folder_create` creates a saved search under a parent folder, over source folders given by well-known name, path or id (`msgfolderroot` with nested folders for the whole mailbox), and refuses a duplicate name under the same parent; `m365_email_search_folders_list` lists them under a folder or across the mailbox with their filters and sources; `m365_email_search_folder_delete` deletes one by id, previews by default, and refuses any folder that is not a search folder. All three honour the protected list and need no new permission.
+- Category colours: `m365_email_category_update` changes the colour of an existing master category, named by `displayName` or `id`, using the same preset colours as `m365_email_category_create`. It refuses an unknown category rather than creating one, honours the protected list, and needs the `MailboxSettings.ReadWrite` scope that category create already needs. Graph cannot rename a category, so the name never changes.
 
 ## [0.10.0] - 2026-11-24
 

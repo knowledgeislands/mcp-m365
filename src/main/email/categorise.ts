@@ -111,3 +111,63 @@ export const handleCreateCategory = async (ctx: GraphContext, args: any): Promis
     return failure('creating category', error)
   }
 }
+
+/** The master category a caller names, by id or by name (an exact name first, then the one case-insensitive match). */
+const findCategory = (
+  categories: any[],
+  { id, displayName }: { id?: string; displayName?: string }
+): { found?: any; ambiguous?: boolean } => {
+  if (id !== undefined) return { found: categories.find((c) => String(c?.id ?? '') === id) }
+  const name = displayName as string
+  const exact = categories.find((c) => String(c?.displayName ?? '') === name)
+  if (exact) return { found: exact }
+  const loose = categories.filter((c) => lower(String(c?.displayName ?? '')) === lower(name))
+  return loose.length > 1 ? { ambiguous: true } : { found: loose[0] }
+}
+
+/**
+ * `m365_email_category_update`: change an existing master category's colour,
+ * named by `displayName` or `id`. Graph cannot rename a category, so only the
+ * colour changes. An unknown category is refused and nothing is created; the
+ * protected-list guard runs on the category's name as Graph holds it. Needs
+ * `MailboxSettings.ReadWrite`.
+ */
+export const handleUpdateCategory = async (ctx: GraphContext, args: any): Promise<any> => {
+  const id = args.id === undefined ? undefined : String(args.id)
+  const displayName = args.displayName === undefined ? undefined : String(args.displayName).trim()
+  const color = args.color
+  if (id !== undefined && displayName !== undefined) return errorText('Give either displayName or id, not both.')
+  if (!id && !displayName) return errorText('Give the category by displayName or id.')
+  if (!(CATEGORY_COLOURS as readonly string[]).includes(color)) {
+    return errorText('A colour is required: none, or preset0 to preset24.')
+  }
+  const named = id === undefined ? `named "${displayName}"` : `with id "${id}"`
+  try {
+    const accessToken = await ctx.ensureAuthenticated()
+    const res: any = await callGraphAPI(ctx.graphApiEndpoint, accessToken, 'GET', 'me/outlook/masterCategories')
+    const { found, ambiguous } = findCategory(Array.isArray(res?.value) ? res.value : [], { id, displayName })
+    if (ambiguous) {
+      return errorText(`More than one category is ${named} without regard to case; give its exact name or its id.`)
+    }
+    if (!found?.id) {
+      return errorText(`No category ${named} is in the master category list. Nothing was changed or created.`)
+    }
+    const category = { id: String(found.id), displayName: String(found.displayName ?? '') }
+    const refused = await guardWrite(ctx, accessToken, 'm365_email_category_update', {
+      categories: [category.displayName]
+    })
+    if (refused) return refused
+    const previousColor = String(found.color ?? 'none')
+    if (previousColor === color) return text({ ...category, color, previousColor, changed: false })
+    const updated: any = await callGraphAPI(
+      ctx.graphApiEndpoint,
+      accessToken,
+      'PATCH',
+      `me/outlook/masterCategories/${encodeURIComponent(category.id)}`,
+      { color }
+    )
+    return text({ ...category, color: String(updated?.color ?? color), previousColor, changed: true })
+  } catch (error: any) {
+    return failure('updating category', error)
+  }
+}

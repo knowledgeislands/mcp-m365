@@ -24,6 +24,7 @@ import {
   handleMessagesDelta,
   handleReadEmail,
   handleSearchEmails,
+  handleUpdateCategory,
   inlineAttachmentsSchema
 } from '../../main/email/index.js'
 import type { GraphContext } from '../../main/graph-client/index.js'
@@ -40,6 +41,9 @@ const draftActionOutput = z
     subject: z.string().nullable()
   })
   .strict()
+
+/** Outlook's preset colours, shared by category create and update. */
+const categoryColourSchema = z.enum(CATEGORY_COLOURS)
 
 const draftActionBase = {
   id: graphIdSchema.describe('ID of the original email'),
@@ -98,12 +102,36 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
       inputSchema: z
         .object({
           displayName: z.string().min(1).max(255).describe('Category name'),
-          color: z.enum(CATEGORY_COLOURS).optional().describe('Preset colour, default none')
+          color: categoryColourSchema.optional().describe('Preset colour, default none')
         })
         .strict(),
       annotations: WRITE_REMOTE
     },
     (args) => handleCreateCategory(ctx, args)
+  )
+
+  server.registerTool(
+    'm365_email_category_update',
+    {
+      description:
+        'Changes the colour of an existing master category, named by displayName or id; the name cannot change. Needs the MailboxSettings.ReadWrite scope. Refused for a protected or unknown category, and never creates one.',
+      inputSchema: z
+        .object({
+          displayName: z
+            .string()
+            .min(1)
+            .max(255)
+            .optional()
+            .describe('Category name, matched exactly or else without case; give this or id'),
+          id: graphIdSchema
+            .optional()
+            .describe('Category id from m365_email_categories_list; give this or displayName'),
+          color: categoryColourSchema.describe('New preset colour: none, or preset0 to preset24')
+        })
+        .strict(),
+      annotations: WRITE_IDEMPOTENT_REMOTE
+    },
+    (args) => handleUpdateCategory(ctx, args)
   )
 
   server.registerTool(

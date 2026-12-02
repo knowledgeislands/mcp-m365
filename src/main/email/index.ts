@@ -16,6 +16,7 @@ export {
   handleCategoriseMessages,
   handleCreateCategory,
   handleListCategories,
+  handleUpdateCategory,
   nextCategories
 } from './categorise.js'
 export { handleDeleteEmail } from './delete.js'
