@@ -16,13 +16,17 @@ import { handleCreateFolder } from '../folder/create.js'
 import { handleDeleteFolder } from '../folder/delete.js'
 import { handleMoveEmails } from '../folder/move.js'
 import { handleRenameFolder } from '../folder/rename.js'
+import { handleCreateSearchFolder, handleDeleteSearchFolder } from '../folder/search.js'
 import { callGraphAPI } from '../graph-client/index.js'
 import { handleCreateRule } from '../rules/create.js'
 import { handleEditRuleSequence } from '../rules/edit-sequence.js'
 import { handleDeleteRule, handleUpdateRule } from '../rules/manage.js'
 import { PROTECTED_LIST_INVALID, PROTECTED_REFUSED } from './index.js'
 
-vi.mock('../graph-client/index.js', () => ({ callGraphAPI: vi.fn() }))
+vi.mock('../graph-client/index.js', () => ({
+  callGraphAPI: vi.fn(),
+  callGraphAPIPaginated: vi.fn(async () => ({ value: [] }))
+}))
 vi.mock('../email/folder-utils.js', () => ({
   getAllFolders: vi.fn(),
   getFolderIdByName: vi.fn(),
@@ -40,7 +44,9 @@ const FOLDERS = [
   { id: 'inbox', displayName: 'Inbox' },
   { id: 'legal', displayName: 'Legal', parentFolderId: 'inbox' },
   { id: 'legal-sub', displayName: 'Sub', parentFolderId: 'legal' },
-  { id: 'plain', displayName: 'Plain', parentFolderId: 'inbox' }
+  { id: 'plain', displayName: 'Plain', parentFolderId: 'inbox' },
+  { id: 'sf-legal', displayName: 'Legal view', parentFolderId: 'legal' },
+  { id: 'sf-plain', displayName: 'Plain view', parentFolderId: 'plain' }
 ]
 const IDS: Record<string, string> = { Legal: 'legal', 'Legal/Sub': 'legal-sub', Plain: 'plain' }
 const MESSAGES: Record<string, unknown> = {
@@ -56,6 +62,12 @@ const RULES = [
   { id: 'r-except', displayName: 'Except', exceptions: { categories: ['Evidence'] } },
   { id: 'r-copy', displayName: 'Copy', actions: { copyToFolder: 'legal' } }
 ]
+const SEARCH_FOLDER = {
+  name: 'View',
+  sourceFolders: ['Plain'],
+  includeNestedFolders: true,
+  filterQuery: "categories/any(c:c eq 'Other')"
+}
 const LIST = `version = 1
 [[protected]]
 kind = "folder"
@@ -82,6 +94,9 @@ beforeEach(() => {
   mockCall.mockImplementation(async (_e, _t, method: string, p: string) => {
     if (method === 'GET' && p.startsWith('me/messages/')) return MESSAGES[p.slice('me/messages/'.length)] ?? {}
     if (method === 'GET' && p === 'me/mailFolders/inbox/messageRules') return { value: RULES }
+    if (method === 'GET' && p.startsWith('me/mailFolders/sf-')) {
+      return { id: p.slice('me/mailFolders/'.length), '@odata.type': '#microsoft.graph.mailSearchFolder' }
+    }
     return { id: 'new-id' }
   })
 })
@@ -138,6 +153,18 @@ const CASES: Array<{
     refused: () => handleDeleteFolder(ctx, { folder: 'Legal/Sub', dry_run: false }),
     targets: ['legal-sub'],
     allowed: () => handleDeleteFolder(ctx, { folder: 'Plain', dry_run: false })
+  },
+  {
+    tool: 'm365_email_search_folder_create',
+    refused: () => handleCreateSearchFolder(ctx, { ...SEARCH_FOLDER, parentFolder: 'Legal/Sub' }),
+    targets: ['legal-sub'],
+    allowed: () => handleCreateSearchFolder(ctx, { ...SEARCH_FOLDER, parentFolder: 'Plain' })
+  },
+  {
+    tool: 'm365_email_search_folder_delete',
+    refused: () => handleDeleteSearchFolder(ctx, { id: 'sf-legal', dry_run: false }),
+    targets: ['sf-legal'],
+    allowed: () => handleDeleteSearchFolder(ctx, { id: 'sf-plain', dry_run: false })
   },
   {
     tool: 'm365_email_folder_rename',
@@ -243,6 +270,9 @@ describe('previews', () => {
   it('a dry run meets the same refusal as the real call', async () => {
     expectRefused(await handleDeleteEmail(ctx, { id: 'm-legal' }), 'm365_email_message_delete', ['m-legal'])
     expectRefused(await handleDeleteFolder(ctx, { folder: 'Legal' }), 'm365_email_folder_delete', ['legal'])
+    expectRefused(await handleDeleteSearchFolder(ctx, { id: 'sf-legal' }), 'm365_email_search_folder_delete', [
+      'sf-legal'
+    ])
     expectRefused(await handleDeleteRule(ctx, { ruleName: 'Into Legal' }), 'm365_email_rule_delete', ['legal-sub'])
     expectRefused(await handleUpdateRule(ctx, { ruleName: 'Into Legal', isEnabled: false }), 'm365_email_rule_update', [
       'legal-sub'

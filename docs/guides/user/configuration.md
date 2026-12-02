@@ -62,9 +62,9 @@ Changing a path does not migrate the file that was at the old one. Move it yours
 
 | Level | Registers | Adds |
 | --- | --- | --- |
-| `read` (default) | 18 tools | Read-only tools: listing and searching mail, reading messages, mail changes and bounded file attachments, listing folders, rules, categories, the protected list, events and OneDrive items, linting a rule file, and the two meta tools. |
-| `write` | 37 tools | 19 non-destructive mutations: drafting new mail, replies, replies-all and forwards, marking read, categorising and moving messages, creating folders, categories and rules, updating rules, creating personal events, uploading and sharing OneDrive files, and starting a sign-in. |
-| `destructive` | 45 tools | 8 destructive tools: deleting a message, folder, rule, personal event or OneDrive item, and the three routing-engine run tools. |
+| `read` (default) | 19 tools | Read-only tools: listing and searching mail, reading messages, mail changes and bounded file attachments, listing folders, search folders, rules, categories, the protected list, events and OneDrive items, linting a rule file, and the two meta tools. |
+| `write` | 39 tools | 20 non-destructive mutations: drafting new mail, replies, replies-all and forwards, marking read, categorising and moving messages, creating folders, search folders, categories and rules, updating rules, creating personal events, uploading and sharing OneDrive files, and starting a sign-in. |
+| `destructive` | 48 tools | 9 destructive tools: deleting a message, folder, search folder, rule, personal event or OneDrive item, and the three routing-engine run tools. |
 
 The levels nest, so `destructive` includes everything at `write`, which includes everything at `read`. An unrecognised value aborts startup rather than falling back to a default.
 

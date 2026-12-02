@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Search folders: `m365_email_search_folder_create` creates a saved search under a parent folder, over source folders given by well-known name, path or id (`msgfolderroot` with nested folders for the whole mailbox), and refuses a duplicate name under the same parent; `m365_email_search_folders_list` lists them under a folder or across the mailbox with their filters and sources; `m365_email_search_folder_delete` deletes one by id, previews by default, and refuses any folder that is not a search folder. All three honour the protected list and need no new permission.
+
 ## [0.10.0] - 2026-11-24
 
 The server is now draft-only: no tool sends anything, and no configuration can make one.

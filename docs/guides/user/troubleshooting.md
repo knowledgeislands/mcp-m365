@@ -48,7 +48,7 @@ If you would rather move the server, remember the port appears in three places t
 
 ## A tool is missing
 
-**A tool you expect is not offered at all.** Check `MCP_M365_ACCESS_LEVEL`. The default is `read`, which registers 14 tools; `write` registers 36; `destructive` registers all 44. A tool below the configured level is never registered, so it cannot appear. The table in [Configure the server](configuration.md) says which tools each level adds.
+**A tool you expect is not offered at all.** Check `MCP_M365_ACCESS_LEVEL`. The default is `read`, which registers 19 tools; `write` registers 39; `destructive` registers all 48. A tool below the configured level is never registered, so it cannot appear. The table in [Configure the server](configuration.md) says which tools each level adds.
 
 **`m365_auth_start` is missing on a fresh installation.** That is the same cause and it is expected: the tool persists tokens, so it derives `write` and is absent at the default level. Sign in through <http://localhost:3333/auth> instead of raising the level to get at it.
 
@@ -65,6 +65,10 @@ If you would rather move the server, remember the port appears in three places t
 **Tokens work in one process and not the other.** `MCP_M365_CLIENT_ID` or `MCP_M365_CLIENT_SECRET` differ between your MCP client's `env` block and `.env.development`. A variable already in the environment beats every `.env` file, so the two processes can legitimately be using different credentials without either being obviously wrong.
 
 **A change to `.env.development` has no effect under your MCP client.** The `.env.${NODE_ENV}` file is loaded only when `NODE_ENV` is set, and MCP clients generally do not set it. Put the variable in the client's `env` block, or in `.env.local`, which is loaded in every mode.
+
+**`NOT_A_SEARCH_FOLDER` from `m365_email_search_folder_delete`.** The id names an ordinary mail folder, or something else that is not a search folder, and the tool deletes only search folders. Nothing was deleted. Check the id against `m365_email_search_folders_list`; to delete a mail folder, use `m365_email_folder_delete`.
+
+**`m365_email_search_folder_create` says a folder of that name already exists.** A folder of any kind with the same name, compared without case, already sits under that parent, and nothing was created. Use the existing one, or delete it first if it is a search folder you mean to replace.
 
 ## The routing engine refuses
 

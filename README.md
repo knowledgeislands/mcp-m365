@@ -34,7 +34,7 @@ Setting this up takes three steps, in this order, and each has its own guide:
 
 The tables below are a capability catalogue, so that you can see whether this server does what you need. They are maintained by hand and the authoritative list is executable: call `tools/list` from any MCP client to see exactly what your build registered at your configured access level.
 
-Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '…' }] }`) and carry honest annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Of the 45 tools, 18 derive `read`, a further 19 derive `write`, and the remaining 8 derive `destructive` — see [Configure the server](docs/guides/user/configuration.md) for what each level registers.
+Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '…' }] }`) and carry honest annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Of the 48 tools, 19 derive `read`, a further 20 derive `write`, and the remaining 9 derive `destructive` — see [Configure the server](docs/guides/user/configuration.md) for what each level registers.
 
 ### Auth & meta
 
@@ -73,6 +73,9 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_folder_rename`     | Rename an existing mail folder.                                         |
 | `m365_email_folder_delete`     | Delete a mail folder.                                                   |
 | `m365_email_messages_move`     | Move emails between folders.                                            |
+| `m365_email_search_folders_list` | List search folders under a folder or across the mailbox.             |
+| `m365_email_search_folder_create` | Create a search folder; a duplicate name under its parent is refused. ¶ |
+| `m365_email_search_folder_delete` | Preview, then delete a search folder; any other folder is refused.   |
 | `m365_email_rules_list`        | List inbox rules.                                                       |
 | `m365_email_rule_create`       | Create inbox rule.                                                      |
 | `m365_email_rules_reorder`     | Change the execution order of an existing inbox rule.                   |
@@ -84,6 +87,8 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 ‡ The inbox rule tools need the `MailboxSettings.ReadWrite` scope, which the default scope list does not request; add it through `MCP_M365_SCOPES` and sign in again.
 
 § It refuses to enable a rule that forwards or redirects mail, since Exchange would then send on the rule's behalf.
+
+¶ A search folder is a saved search over its source folders and holds no mail. Pass `sourceFolders: ["msgfolderroot"]` with `includeNestedFolders: true` to search the whole mailbox; [Search folders](docs/guides/user/search-folders.md) has the details.
 
 With `MCP_M365_PROTECTED_FILE` set to a valid list, every tool that changes mail refuses a protected folder or category with `PROTECTED_REFUSED`, all or nothing, with no override. See [Protect folders and categories from change](./docs/guides/user/configuration.md#protect-folders-and-categories-from-change).
 

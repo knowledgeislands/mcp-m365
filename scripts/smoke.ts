@@ -65,7 +65,10 @@ const EXPECTED_TOOLS = [
   'm365_email_category_create',
   'm365_email_messages_delta',
   'm365_email_rule_update',
-  'm365_email_rule_delete'
+  'm365_email_rule_delete',
+  'm365_email_search_folder_create',
+  'm365_email_search_folders_list',
+  'm365_email_search_folder_delete'
 ] as const
 
 const die = (msg: string, detail?: unknown): never => {

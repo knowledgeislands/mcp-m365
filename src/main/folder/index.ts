@@ -14,3 +14,10 @@ export {
 export { type FolderListResult, folderListResultSchema, handleListFolders } from './list.js'
 export { handleMoveEmails } from './move.js'
 export { handleRenameFolder } from './rename.js'
+export {
+  handleCreateSearchFolder,
+  handleDeleteSearchFolder,
+  handleListSearchFolders,
+  SEARCH_FOLDER_WELL_KNOWN,
+  searchFolderListResultSchema
+} from './search.js'
