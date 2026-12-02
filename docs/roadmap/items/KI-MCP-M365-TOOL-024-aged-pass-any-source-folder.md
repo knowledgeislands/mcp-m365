@@ -1,16 +1,16 @@
 ---
-id: KI-MCP-M365-TOOL-024
-area: TOOL
+ki-id: KI-MCP-M365-TOOL-024
+ki-area: TOOL
 title: Aged pass from any folder, age since read
-priority: medium
-size: m
-assignee: work/ki.tools
-status: triage
-blocks: []
-blocked_by: []
-baseline_ref: null
-created_at: 2026-11-28T02:04:00Z
-updated_at: 2026-11-28T02:04:00Z
+ki-priority: medium
+ki-size: m
+ki-assignee: work/ki.tools
+ki-status: triage
+ki-blocks: []
+ki-blocked-by: []
+ki-baseline-ref: null
+ki-created-at: 2026-11-28T02:04:00Z
+ki-updated-at: 2026-11-28T02:04:00Z
 ---
 
 # KI-MCP-M365-TOOL-024: Aged pass from any folder, age since read

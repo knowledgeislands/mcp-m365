@@ -175,4 +175,4 @@ Report a vulnerability via [SECURITY.md](./SECURITY.md) rather than a public iss
 
 ## Contributing
 
-[Developer guides](docs/guides/developer/README.md) cover preparing a checkout, the verification gate, and adding a tool. [CONTRIBUTING.md](./CONTRIBUTING.md) covers the contribution process, and [AGENTS.md](./AGENTS.md) states the working conventions in their shortest form.
+[Developer guides](docs/guides/developer/_index.md) cover preparing a checkout, the verification gate, and adding a tool. [CONTRIBUTING.md](./CONTRIBUTING.md) covers the contribution process, and [AGENTS.md](./AGENTS.md) states the working conventions in their shortest form.

@@ -122,4 +122,4 @@ Tests use isolated fixtures rather than real accounts, mailboxes, calendars, dri
 - No new module-level `process.env` read, and no configuration singleton.
 - Any new tool sets an explicit annotation preset and is registered through the access-gated proxy — see [Extend the server](extending-the-server.md).
 - No access or refresh token is logged or returned by any code path.
-- Where the change alters setup, credentials, or recovery, the corresponding [user guide](../user/README.md) changed with it.
+- Where the change alters setup, credentials, or recovery, the corresponding [user guide](../user/_index.md) changed with it.

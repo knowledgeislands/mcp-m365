@@ -4,7 +4,7 @@ These guides are for anyone changing this repository: fixing a defect, adding a 
 
 The procedures below state the runtime, architecture, data-safety, and verification constraints needed to complete them. Root `AGENTS.md` and `CLAUDE.md` remain repository-wide governance for agents; this collection does not duplicate that authority.
 
-A change to this server is also a change to something a user has already configured. Where a change alters setup, credentials, or recovery, it changes the [user guides](../user/README.md) too, and neither half is finished without the other.
+A change to this server is also a change to something a user has already configured. Where a change alters setup, credentials, or recovery, it changes the [user guides](../user/_index.md) too, and neither half is finished without the other.
 
 ## Set up and iterate
 

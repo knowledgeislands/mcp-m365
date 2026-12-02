@@ -8,11 +8,11 @@ Start with the audience you belong to.
 
 ## Running the server against your own account
 
-[User guides](user/README.md) are for anyone who wants this server connected to their own Microsoft 365 mailbox, calendar, and OneDrive. They cover registering an Azure application and granting it the permissions the server needs, installing the server and connecting an MCP client to it, signing in and keeping the sign-in alive, choosing how much of the tool surface to expose, driving the deterministic email routing engine, and recovering when any of that fails. Nothing in them requires you to read TypeScript.
+[User guides](user/_index.md) are for anyone who wants this server connected to their own Microsoft 365 mailbox, calendar, and OneDrive. They cover registering an Azure application and granting it the permissions the server needs, installing the server and connecting an MCP client to it, signing in and keeping the sign-in alive, choosing how much of the tool surface to expose, driving the deterministic email routing engine, and recovering when any of that fails. Nothing in them requires you to read TypeScript.
 
 ## Changing the server
 
-[Developer guides](developer/README.md) are for anyone changing this repository: fixing a defect, adding a tool, or working on the routing engine. They cover preparing a checkout and running the complete verification gate, and adding a new tool module without breaking the access gate or the configuration-injection rule. The procedures themselves carry the constraints needed to complete them.
+[Developer guides](developer/_index.md) are for anyone changing this repository: fixing a defect, adding a tool, or working on the routing engine. They cover preparing a checkout and running the complete verification gate, and adding a new tool module without breaking the access gate or the configuration-injection rule. The procedures themselves carry the constraints needed to complete them.
 
 Root `AGENTS.md` and `CLAUDE.md` remain the repository-wide governance for agents; this collection does not duplicate that authority.
 

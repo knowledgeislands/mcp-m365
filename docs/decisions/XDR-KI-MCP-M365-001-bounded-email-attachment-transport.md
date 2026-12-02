@@ -1,10 +1,10 @@
 ---
-id: XDR-KI-MCP-M365-001
+ki-id: XDR-KI-MCP-M365-001
 title: Bounded Email Attachment Transport
 date: 2026-10-01
-status: current
-decision_type: security
-decision_type_url: https://knowledgeislands.info/specifications/decision-records/xdr
+ki-status: current
+ki-decision-type: security
+ki-decision-type-url: https://knowledgeislands.info/specifications/decision-records/xdr
 ---
 
 # XDR-KI-MCP-M365-001: Bounded Email Attachment Transport

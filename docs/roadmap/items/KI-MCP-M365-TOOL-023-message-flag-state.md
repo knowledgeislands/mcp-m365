@@ -1,16 +1,16 @@
 ---
-id: KI-MCP-M365-TOOL-023
-area: TOOL
+ki-id: KI-MCP-M365-TOOL-023
+ki-area: TOOL
 title: Flag state on read and list
-priority: medium
-size: s
-assignee: work/ki.tools
-status: triage
-blocks: []
-blocked_by: []
-baseline_ref: null
-created_at: 2026-11-28T01:56:00Z
-updated_at: 2026-11-28T01:56:00Z
+ki-priority: medium
+ki-size: s
+ki-assignee: work/ki.tools
+ki-status: triage
+ki-blocks: []
+ki-blocked-by: []
+ki-baseline-ref: null
+ki-created-at: 2026-11-28T01:56:00Z
+ki-updated-at: 2026-11-28T01:56:00Z
 ---
 
 # KI-MCP-M365-TOOL-023: Flag state on read and list
