@@ -7,13 +7,12 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T02:04:00Z
-ki-updated-at: 2026-12-03T09:24:52Z
+ki-updated-at: 2026-12-03T09:27:52Z
 ---
 
 # KI-MCP-M365-TOOL-024: Aged pass, any folder
@@ -114,6 +113,16 @@ The goal holds: an aged rule can name `D12/04 Decide`, test how long mail has sa
 
 The aged pass now reaches any folder by full path, with `idle:` and category prefixes, behind an engine guard that only moves read, unflagged mail. Ready for acceptance; Wicket's first report-mode run of H40 after release confirmed the Graph filter live. Learning route to propose: if Harbour wants a true read time, a first-seen-read record in the tracking cache is its own record.
 
+## Done
+
+Accepted 3 December 2026 by Kris on the review packet above.
+
 ## Discussion
 
 Whether the proxy is honest enough to ship, or whether the engine should record a first-seen-read time in its tracking cache instead, is for planning. `lookups.ts` (`src/main/triage/lookups.ts` lines 16–19 and 83–98) assumes an aged `folder:X` stands for `_TRIAGE/X` when it maps archives to their feeding folders for `thread:filed`, so a full-path `folder:` must keep that mapping right. Overlap: KI-MCP-M365-TOOL-023 adds `flag` to the general read and list tools, while the aged engine already reads flag state, so this record does not depend on it; KI-MCP-M365-TOOL-022's protected-list lookups and missing `Retry-After` handling also bound a D12 move pass, which moves in the same batches; KI-MCP-M365-TOOL-021 (`conversationId` on list, read and search) does not touch the aged engine. Blocks Harbour plan line H40. **Rollout:** once it lands, cairn.harbour is told along the tree. Captured as triage for Kris to adopt or cancel.
+
+### Acceptance
+
+SIGNOFF-M365-024 a, Kris's voice room, 09:25 GMT.
+
+Kris will check how the rules behave in his own mailbox later and report anything unexpected; this is his own follow-up, not a condition of acceptance.

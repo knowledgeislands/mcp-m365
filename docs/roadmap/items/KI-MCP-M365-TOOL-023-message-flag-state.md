@@ -7,13 +7,12 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-12-03T09:24:52Z
+ki-updated-at: 2026-12-03T09:27:52Z
 ---
 
 # KI-MCP-M365-TOOL-023: Message flag state
@@ -89,6 +88,14 @@ The goal holds: read, list and search all let a caller tell flagged, complete an
 
 Message flag state now comes back from read, list and search. Ready for acceptance; it is released in v0.11.0, so cairn.harbour can now be told.
 
+## Done
+
+Accepted 3 December 2026 by Kris on the review packet above.
+
 ## Discussion
 
 Touches the same select constants as KI-MCP-M365-TOOL-021's `conversationId`, so the two may plan together. **Rollout:** once it lands, cairn.harbour is told along the tree. Captured as triage for Kris to adopt or cancel.
+
+### Acceptance
+
+SIGNOFF-QUICK a, sign-off bundle 1, Kris's voice room, 09:24 GMT.

@@ -7,13 +7,12 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-12-03T09:24:52Z
+ki-updated-at: 2026-12-03T09:27:52Z
 ---
 
 # KI-MCP-M365-TOOL-022: Protected lookup concurrency
@@ -87,6 +86,14 @@ The goal holds: the guard reads at most four messages at once, and a throttled l
 
 Lookups now stay within Graph's four-per-mailbox limit, and every Graph call rides out short throttling with bounded retries. Ready for acceptance; Wicket's next large D12 move pass is the live check.
 
+## Done
+
+Accepted 3 December 2026 by Kris on the review packet above.
+
 ## Discussion
 
 Proposed by Wicket. Whether a configurable value earns its keep over a fixed 4 is for planning. Captured as triage for Kris to adopt or cancel.
+
+### Acceptance
+
+SIGNOFF-QUICK a, sign-off bundle 1, Kris's voice room, 09:24 GMT.
