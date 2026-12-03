@@ -40,7 +40,7 @@ Both credentials come from [Register an Azure application](azure-app-registratio
 
 † `${MCP_M365_AUTHORITY_HOST}/${MCP_M365_TENANT_ID}/oauth2/v2.0/token`.
 
-‡ `offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send Calendars.Read Calendars.ReadWrite Files.Read Files.ReadWrite` — the `M365_DEFAULT_SCOPES` constant in [`src/config/index.ts`](../../../src/config/index.ts). It is a single source of truth deliberately: the consent flow and the refresh flow read the same list, and drift between them causes silent authorisation failures on individual APIs rather than an obvious error. `offline_access` is required to receive a refresh token.
+‡ `offline_access User.Read Mail.Read Mail.ReadWrite Calendars.Read Calendars.ReadWrite Files.Read Files.ReadWrite` — the `M365_DEFAULT_SCOPES` constant in [`src/config/index.ts`](../../../src/config/index.ts). It is a single source of truth deliberately: the consent flow and the refresh flow read the same list, and drift between them causes silent authorisation failures on individual APIs rather than an obvious error. `offline_access` is required to receive a refresh token.
 
 Changing `MCP_M365_SCOPES` does not change an existing session. A refresh token carries the scopes it was issued with, so a scope change needs a fresh sign-in — see [Sign in](authentication.md).
 

@@ -16,14 +16,19 @@ describe('parseScopes (via auth.scopes)', () => {
     expect(cfg.auth.scopes).toEqual(M365_DEFAULT_SCOPES)
   })
 
+  it('never asks for Mail.Send by default, since the server is draft-only', () => {
+    expect(M365_DEFAULT_SCOPES).not.toContain('Mail.Send')
+    expect(loadConfig(baseEnv()).auth.scopes).not.toContain('Mail.Send')
+  })
+
   it('parses a space-separated MCP_M365_SCOPES value', () => {
     const cfg = loadConfig(baseEnv({ MCP_M365_SCOPES: 'offline_access User.Read Mail.Read' }))
     expect(cfg.auth.scopes).toEqual(['offline_access', 'User.Read', 'Mail.Read'])
   })
 
   it('tolerates mixed whitespace (newlines, tabs, multiple spaces) between scopes', () => {
-    const cfg = loadConfig(baseEnv({ MCP_M365_SCOPES: '  offline_access   User.Read\tMail.Read\n Mail.Send ' }))
-    expect(cfg.auth.scopes).toEqual(['offline_access', 'User.Read', 'Mail.Read', 'Mail.Send'])
+    const cfg = loadConfig(baseEnv({ MCP_M365_SCOPES: '  offline_access   User.Read\tMail.Read\n Calendars.Read ' }))
+    expect(cfg.auth.scopes).toEqual(['offline_access', 'User.Read', 'Mail.Read', 'Calendars.Read'])
   })
 
   it('falls back to the default when MCP_M365_SCOPES is set but empty/whitespace', () => {

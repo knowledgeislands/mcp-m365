@@ -58,6 +58,9 @@ export const SERVER_VERSION = '0.10.0'
  *
  * `offline_access` is required to receive a refresh_token.
  *
+ * `Mail.Send` is deliberately absent: the server is draft-only, so a token it
+ * holds must not be able to send mail.
+ *
  * Override at runtime via `MCP_M365_SCOPES` (space-separated).
  */
 export const M365_DEFAULT_SCOPES = [
@@ -65,7 +68,6 @@ export const M365_DEFAULT_SCOPES = [
   'User.Read',
   'Mail.Read',
   'Mail.ReadWrite',
-  'Mail.Send',
   'Calendars.Read',
   'Calendars.ReadWrite',
   'Files.Read',

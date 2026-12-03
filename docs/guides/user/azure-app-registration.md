@@ -34,7 +34,7 @@ Use `http`, not `https`, and `localhost`, not `127.0.0.1`. Microsoft treats `loc
 3. Add these permissions:
    - `offline_access`
    - `User.Read`
-   - `Mail.Read`, `Mail.ReadWrite`, `Mail.Send`
+   - `Mail.Read`, `Mail.ReadWrite`
    - `Calendars.Read`, `Calendars.ReadWrite`
    - `Files.Read`, `Files.ReadWrite`
 4. Click "Add permissions".
@@ -49,11 +49,12 @@ What each one buys:
 | `User.Read` | Reads your own profile, which is how the server resolves whose mailbox it is talking to. |
 | `Mail.Read` | Lists, searches, and reads messages and mail folders. |
 | `Mail.ReadWrite` | Creates drafts, marks messages read, moves messages between folders, creates and deletes folders, and manages inbox rules. |
-| `Mail.Send` | Unused: the server is draft-only and sends nothing. It is still in the default scope list, so it is still consented; you may leave it out of the registration and set `MCP_M365_SCOPES` without it. |
 | `Calendars.Read` | Lists calendar events. |
 | `Calendars.ReadWrite` | Creates personal events and deletes them. The server never responds to, cancels or invites anyone to a meeting. |
 | `Files.Read` | Lists, searches, and downloads OneDrive items. |
 | `Files.ReadWrite` | Uploads, creates folders, creates sharing links, and deletes items. |
+
+The server does not ask for `Mail.Send`. It is draft-only and sends nothing, so a token it holds cannot send mail either. A registration made for an earlier version may still list `Mail.Send`; remove it there, and sign in again so the new token is consented without it.
 
 You can grant fewer than this. The consequence is not a smaller tool list — the server registers tools according to `MCP_M365_ACCESS_LEVEL`, not according to what you consented to — but a tool that exists, is offered to the client, and fails at call time with a Graph authorisation error. If you want a smaller surface, the tool to reach for is the access level in [Configure the server](configuration.md), not a shorter permission list. If you do want a shorter list anyway, set `MCP_M365_SCOPES` to match it exactly: the scopes requested at consent time and at refresh time come from the same list, and a mismatch between what you consented to and what the server asks for produces silent failures on individual APIs rather than an obvious error.
 
