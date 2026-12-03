@@ -1,7 +1,7 @@
-// Generated on 2026-12-03T00:37:45.652Z by @knowledgeislands/mcp-m365@0.10.0
+// Generated on 2026-12-03T07:57:23.451Z by @knowledgeislands/mcp-m365@0.11.0
 // Server: hnr-mcp-m365
-// Source: /Users/krisbrown/.mcporter/mcporter.json
-// Transport: STDIO /Users/krisbrown/.local/share/mise/shims/node /Users/krisbrown/kis/ki/mcp-m365/dist/mcp-server/index.js
+// Source: /private/tmp/claude-501/-Users-krisbrown--orca-bots-ferris/beb401c1-3f02-4c43-a468-cfbb7f21814b/scratchpad/mcporter-gen/mcporter.json
+// Transport: STDIO /Users/krisbrown/.local/share/mise/shims/node /Users/krisbrown/.local/state/ferris/worktrees/mcp-m365-harbour-fixes/dist/mcp-server/index.js
 
 import type { CallResult } from 'mcporter';
 
@@ -166,7 +166,8 @@ export interface HnrMcpM365Tools {
 
   /**
    * Reads the content of a specific email. HTML emails are securely sanitized to extract only visible
-   * text, preventing prompt injection attacks via hidden content.
+   * text, preventing prompt injection attacks via hidden content. Shows the follow-up flag status
+   * (flagged, complete or notFlagged).
    *
    * @param id ID of the email to read
    * @param includeRawHtml? Include raw HTML content (UNSAFE - for debugging only, may contain hidden
@@ -204,7 +205,8 @@ export interface HnrMcpM365Tools {
   m365_email_messages_delta(params?: { folder?: string; deltaLink?: string /* Uri */ }): Promise<CallResult>;
 
   /**
-   * Lists recent emails from your inbox
+   * Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is
+   * flagged, complete or notFlagged.
    *
    * @param folder? Email folder to list. Use well-known names like 'inbox' or a full custom path like
    *                'Top/Sub' (default: 'inbox')
@@ -219,7 +221,8 @@ export interface HnrMcpM365Tools {
   /**
    * Search for emails. Every term given is applied together as one Microsoft Graph search; a term is
    * never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other
-   * mail. With only flags and dates, a Graph filter is used instead.
+   * mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up
+   * flag, whose flagStatus is flagged, complete or notFlagged.
    *
    * @param query? Free text or KQL (for example `invoice OR receipt`), applied as written alongside the
    *               other terms
@@ -458,13 +461,17 @@ export interface HnrMcpM365Tools {
   m365_email_rules_reorder(params: { ruleName: string; sequence: number }): Promise<CallResult>;
 
   /**
-   * Applies the `aged` retention block across the _TRIAGE subfolders — archiving, marking read,
-   * deleting, or returning mail for re-evaluation; `thread:filed` and `move:@thread` work here too, and
+   * Applies the `aged` retention block across the _TRIAGE subfolders, and any other folder a `folder:`
+   * term names by full path (`folder:"Projects/Decide"`) — archiving, marking read, deleting, or
+   * returning mail for re-evaluation; `thread:filed` and `move:@thread` work here too, and
    * `forwarded-to:<address>` archives a held item once exactly one forward of it to that address exists
    * (two or more are listed in `forwardAmbiguous` and nothing moves). `category:` tests a category,
    * `untag:` removes one, and a `hold` rule leaves its messages alone and lists them in `held`, so a
-   * category can shield mail from the disposal rules below it. Same batch-bounded, resumable contract as
-   * m365_email_routing_triage. Defaults to report mode.
+   * category can shield mail from the disposal rules below it; `category:"Name/*"` tests a prefix.
+   * `idle:Nd` holds when the message has not changed for N days (Graph `lastModifiedDateTime`: any
+   * change resets it, since Graph records no read time). Outside _TRIAGE the engine acts only on read,
+   * unflagged mail, and only by `move:`, keeping categories; anything it refuses is listed in `guarded`.
+   * Same batch-bounded, resumable contract as m365_email_routing_triage. Defaults to report mode.
    *
    * @param rules? The rule file contents — either the whole knowledge-base note (rules are read from its
    *               ```rules fences) or a bare list headed `rules v1`. Optional: when omitted the server
@@ -497,9 +504,9 @@ export interface HnrMcpM365Tools {
   /**
    * Parses a rule file and reports parse errors, unreachable (shadowed) rules, duplicates, broad-rule
    * collisions, party-consolidation opportunities, malformed address patterns, unknown move targets,
-   * `move:@thread` without `thread:filed`, `forwarded-to:` values that are not a full address,
-   * undeclared attachment destinations, and declared destinations this server would refuse. No mailbox
-   * access — safe to run against a proposed edit before saving it.
+   * `move:@thread` without `thread:filed`, `forwarded-to:` values that are not a full address, non-move
+   * actions on a folder outside _TRIAGE, undeclared attachment destinations, and declared destinations
+   * this server would refuse. No mailbox access — safe to run against a proposed edit before saving it.
    *
    * @param rules? The rule file contents — either the whole knowledge-base note (rules are read from its
    *               ```rules fences) or a bare list headed `rules v1`. Optional: when omitted the server

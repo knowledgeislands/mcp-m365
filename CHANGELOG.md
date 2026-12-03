@@ -4,10 +4,26 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+The server no longer asks for `Mail.Send`. Sign in again after upgrading, so the new token is consented without it; a session issued under the old scope list keeps it until then.
+
 ### Added
 
+- Aged pass, any folder: in the `aged` block, a `folder:` value with a `/` names a full mailbox path, so `m365_email_routing_aged` can move mail on from a folder outside `_TRIAGE`, read in its own window; a bare name is still a `_TRIAGE` subfolder. Outside `_TRIAGE` the engine acts only on read, unflagged mail and only by `move:`, so nothing is deleted and categories stay, whatever the rule says; anything it refuses is listed in `guarded`. The lint refuses a rule that names such a folder with any other action, as `outside-triage-action`.
+- `idle:Nd` routing predicate: holds when a message has not changed for N days, by Graph's `lastModifiedDateTime`. Graph records no read time, so any change resets it, not only reading.
+- Category prefixes: `category:"Name/*"` holds for any category starting `Name/`. With a categories block, a prefix must cover a declared name.
+- Message flags: `m365_email_messages_list` and `m365_email_messages_search` return each message's follow-up `flag` in `structuredContent`, and mark flagged and completed mail in their text; `m365_email_message_get` shows the flag status.
 - Search folders: `m365_email_search_folder_create` creates a saved search under a parent folder, over source folders given by well-known name, path or id (`msgfolderroot` with nested folders for the whole mailbox), and refuses a duplicate name under the same parent; `m365_email_search_folders_list` lists them under a folder or across the mailbox with their filters and sources; `m365_email_search_folder_delete` deletes one by id, previews by default, and refuses any folder that is not a search folder. All three honour the protected list and need no new permission.
 - Category colours: `m365_email_category_update` changes the colour of an existing master category, named by `displayName` or `id`, using the same preset colours as `m365_email_category_create`. It refuses an unknown category rather than creating one, honours the protected list, and needs the `MailboxSettings.ReadWrite` scope that category create already needs. Graph cannot rename a category, so the name never changes.
+
+### Changed
+
+- Graph throttling: every Graph call that gets a 429 or 503 waits out `Retry-After`, up to 30 seconds, or backs off 1, 2 and 4 seconds when Graph gives none, and tries again up to three times before failing as before. The protected-list check reads at most four messages at once, Graph's limit per mailbox, instead of five.
+
+### Removed
+
+- `Mail.Send` from the default scope list. The server is draft-only, so a token it holds can no longer send mail.
 
 ## [0.10.0] - 2026-11-24
 
