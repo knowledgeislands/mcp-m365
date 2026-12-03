@@ -2,16 +2,18 @@
 ki-id: KI-MCP-M365-TOOL-028
 ki-area: TOOL
 title: Drop Mail.Send scope
+ki-kind: deliver
 ki-project: m365-routing
 ki-priority: low
 ki-size: s
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-horizon: now
+ki-status: awaiting-review
 ki-blocks: []
 ki-blocked-by: []
-ki-baseline-ref: null
+ki-baseline-ref: 46a613c3452ffb6736fe0d8afc80b0916d6ffa79
 ki-created-at: 2026-12-03T03:08:00Z
-ki-updated-at: 2026-12-03T07:19:08Z
+ki-updated-at: 2026-12-03T07:58:09Z
 ---
 
 # KI-MCP-M365-TOOL-028: Drop Mail.Send scope
@@ -38,6 +40,61 @@ Holding the scope only widens what a token can do. This is the last part of SEND
 - **Out:**
   - any other scope;
   - a release or `mcporter` restart without Kris's word.
+
+## Pull
+
+### Approach
+
+Remove `Mail.Send` from `M365_DEFAULT_SCOPES`, with a test that it is absent, and from the example environment file, the configuration and registration guides and `AGENTS.md`. The chezmoi entry and the fresh sign-in are Kris's.
+
+### Acceptance
+
+The full gate passes at 100% coverage and no default or documented scope list asks for `Mail.Send`.
+
+### Dependencies
+
+None.
+
+### Open questions
+
+None blocks the first step.
+
+### Repositories
+
+mcp-m365. chezmoi is Kris's side.
+
+### Package
+
+`work/ki.tools`, held by Ferris.
+
+## Review
+
+### Delivered
+
+The server half of the boundary, on branch `ferris/harbour-fixes` (baseline `46a613c`) in commit `0480baf`, unpushed, with the changelog in `818b98c`. Not done here, as the brief kept them for Kris: the chezmoi entry's `MCP_M365_SCOPES` (it still lists `Mail.Send`, and the live mcporter entry with it), the fresh sign-in, and any release or `mcporter` restart.
+
+### Change Summary
+
+- `src/config/index.ts`: `Mail.Send` gone from `M365_DEFAULT_SCOPES`, with a comment saying why.
+- `src/config/index.test.ts`: a test that neither the constant nor a default configuration carries it; the whitespace-parsing test no longer uses it as its example.
+- `.env.example`, `docs/guides/user/configuration.md`: the default list without it. `docs/guides/user/azure-app-registration.md`: no longer in the permissions to add or the table, with a note to remove it from an older registration and sign in again. `AGENTS.md`: the scope summary says read/write, never send.
+- `CHANGELOG.md`: under Removed in 0.11.0, with the sign-in note at the head of the release.
+
+### Verification
+
+In the worktree at the branch head, under `mise exec --`: `bunx biome check .` no errors (the one warning and one info, a schema-version note and a non-null assertion in `availability.test.ts`, are on `main` already); `bunx tsc -p tsconfig.json --noEmit` clean; `bunx knip` clean apart from `main`'s configuration hints; `bunx syncpack format --check` and `syncpack lint` clean; `bunx rumdl check .` clean; `bun run test:coverage` 1607 tests passed at 100% statements, branches, functions and lines; `bun run ki:test:smoke` built and passed with 49 tools. The installed `ki` CLI was not run, so `ki repo audit` is for the lander. No live Graph call was made.
+
+### Outstanding concerns
+
+- Until the chezmoi line changes and the server signs in again, the live token still holds `Mail.Send`: the hnr-mcp-m365 entry sets `MCP_M365_SCOPES` explicitly, so the new default does not reach it.
+
+### Post-change review
+
+The server's half of the goal holds; the whole goal holds once Kris's chezmoi change is applied and the account signs in again. Scope stayed inside the boundary.
+
+### Mini recap
+
+The default scopes no longer include `Mail.Send`. Waiting on Kris: the chezmoi line (CHEZMOI-NIGHT), then a fresh sign-in.
 
 ## Discussion
 
