@@ -7,13 +7,12 @@ ki-purpose: capability
 ki-priority: high
 ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: cff3e1186f7daeee4de9dfc7471e26638d08d828
 ki-created-at: 2026-12-02T14:45:00Z
-ki-updated-at: 2026-12-02T14:52:00Z
+ki-updated-at: 2026-12-03T03:27:00Z
 ---
 
 # KI-MCP-M365-TOOL-026: Category colour update
@@ -93,6 +92,10 @@ The goal holds: an existing category's colour changes with a body carrying only 
 ### Mini recap
 
 `m365_email_category_update` landed on `ferris/category-colour` with full tests, docs and the smoke list, at 100% coverage and a clean gate, with no new permission and no live calls. Concerns are the unverified live `PATCH` shape and the unpaged master list, both shared with the existing category tools.
+
+## Done
+
+Accepted by Kris on 3 December 2026, at 03:22 UTC, through Loreward (ACCEPT-DELIVERED a), against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December.
 
 ## Discussion
 

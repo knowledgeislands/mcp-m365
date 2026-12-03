@@ -7,13 +7,12 @@ ki-purpose: capability
 ki-priority: high
 ki-size: m
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: 71ac754e40bf857a13e5997b029fe6b0a2b266b9
 ki-created-at: 2026-12-02T12:45:00Z
-ki-updated-at: 2026-12-02T12:51:36Z
+ki-updated-at: 2026-12-03T03:27:00Z
 ---
 
 # KI-MCP-M365-TOOL-025: Mail search folders
@@ -96,6 +95,10 @@ The goal holds: create, list and delete cover Harbour's five folders, and the de
 ### Mini recap
 
 Three search-folder tools landed on `ferris/search-folders` with full tests, docs and the smoke list, at 100% coverage and a clean gate, with no new permission and no live calls. Concerns are the unverified live Graph shapes, the `childFolderCount` assumption for mailbox-wide listing, and `/` in folder names. Learning route to propose: the `/`-in-names limit of path-based folder references could become its own record if Harbour hits it.
+
+## Done
+
+Accepted by Kris on 3 December 2026, at 03:22 UTC, through Loreward (ACCEPT-DELIVERED a), against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December, and Wicket's live test passed.
 
 ## Discussion
 
