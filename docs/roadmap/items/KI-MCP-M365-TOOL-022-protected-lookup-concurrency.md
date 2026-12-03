@@ -1,7 +1,7 @@
 ---
 ki-id: KI-MCP-M365-TOOL-022
 ki-area: TOOL
-title: Protected-list lookups within mailbox concurrency
+title: Protected lookup concurrency
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
@@ -10,10 +10,10 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-11-28T01:56:00Z
+ki-updated-at: 2026-12-03T01:12:00Z
 ---
 
-# KI-MCP-M365-TOOL-022: Protected-list lookups within mailbox concurrency
+# KI-MCP-M365-TOOL-022: Protected lookup concurrency
 
 ## Goal
 

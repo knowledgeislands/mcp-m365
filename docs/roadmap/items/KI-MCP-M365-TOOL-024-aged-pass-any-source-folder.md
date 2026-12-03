@@ -1,7 +1,7 @@
 ---
 ki-id: KI-MCP-M365-TOOL-024
 ki-area: TOOL
-title: Aged pass from any folder, age since read
+title: Aged pass, any folder
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
@@ -10,10 +10,10 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-11-28T02:04:00Z
-ki-updated-at: 2026-11-28T02:04:00Z
+ki-updated-at: 2026-12-03T01:12:00Z
 ---
 
-# KI-MCP-M365-TOOL-024: Aged pass from any folder, age since read
+# KI-MCP-M365-TOOL-024: Aged pass, any folder
 
 ## Goal
 

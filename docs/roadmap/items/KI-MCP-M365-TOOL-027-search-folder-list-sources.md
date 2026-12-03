@@ -1,7 +1,7 @@
 ---
 ki-id: KI-MCP-M365-TOOL-027
 ki-area: TOOL
-title: Search folder list shows its sources
+title: Search folder list sources
 ki-kind: deliver
 ki-purpose: correctness
 ki-priority: medium
@@ -13,10 +13,10 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: 488e709a3d5009b4292df464725e18963856e5ca
 ki-created-at: 2026-12-03T00:42:00Z
-ki-updated-at: 2026-12-03T00:42:00Z
+ki-updated-at: 2026-12-03T01:12:00Z
 ---
 
-# KI-MCP-M365-TOOL-027: Search folder list shows its sources
+# KI-MCP-M365-TOOL-027: Search folder list sources
 
 ## Goal
 

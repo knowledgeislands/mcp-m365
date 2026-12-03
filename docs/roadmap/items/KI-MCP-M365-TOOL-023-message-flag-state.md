@@ -1,7 +1,7 @@
 ---
 ki-id: KI-MCP-M365-TOOL-023
 ki-area: TOOL
-title: Flag state on read and list
+title: Message flag state
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
@@ -10,10 +10,10 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-11-28T01:56:00Z
+ki-updated-at: 2026-12-03T01:12:00Z
 ---
 
-# KI-MCP-M365-TOOL-023: Flag state on read and list
+# KI-MCP-M365-TOOL-023: Message flag state
 
 ## Goal
 
