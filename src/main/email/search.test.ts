@@ -372,6 +372,19 @@ describe('formatSearchResults (robustness guards)', () => {
     expect(r.structuredContent.attempts).toEqual([])
   })
 
+  test('marks flagged and completed messages and passes the flag through', () => {
+    const value = [
+      { id: 'e1', isRead: false, receivedDateTime: '2026-01-01T00:00:00Z', flag: { flagStatus: 'flagged' } },
+      { id: 'e2', isRead: true, receivedDateTime: '2026-01-01T00:00:00Z', flag: { flagStatus: 'complete' } },
+      { id: 'e3', isRead: true, receivedDateTime: '2026-01-01T00:00:00Z', flag: { flagStatus: 'notFlagged' } }
+    ]
+    const r = formatSearchResults({ value })
+    expect(r.content[0].text).toContain('1. [UNREAD] [FLAGGED] ')
+    expect(r.content[0].text).toContain('2. [COMPLETE] ')
+    expect(r.content[0].text).not.toContain('3. [')
+    expect(r.structuredContent.items.map((i: any) => i.flag.flagStatus)).toEqual(['flagged', 'complete', 'notFlagged'])
+  })
+
   test('reports an empty result set with no strategies', () => {
     const r = formatSearchResults({ value: [] })
     expect(r.content[0].text).toBe('No emails found matching your search criteria.')

@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { DEFAULT_LIST_SIZE, DEFAULT_PAGE_SIZE, EMAIL_SELECT_FIELDS, MAX_RESULT_COUNT } from '../../config/index.js'
 import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { callGraphAPIPaginated, type GraphContext } from '../graph-client/index.js'
+import { emailItemSchema, flagMarker } from './flag.js'
 import { resolveFolderPath } from './folder-utils.js'
 
 /**
@@ -23,7 +24,7 @@ export const emailListResultSchema = z
     returnedCount: z.number().optional(),
     totalMatching: z.number().nullable().optional(),
     includeCount: z.boolean().optional(),
-    items: z.array(z.any()).optional()
+    items: z.array(emailItemSchema).optional()
   })
   .loose()
 
@@ -87,7 +88,7 @@ export const handleListEmails = async (ctx: GraphContext, args: any): Promise<an
       .map((email: any, index: number) => {
         const sender = email.from ? email.from.emailAddress : { name: 'Unknown', address: 'unknown' }
         const date = new Date(email.receivedDateTime).toLocaleString()
-        const readStatus = email.isRead ? '' : '[UNREAD] '
+        const readStatus = `${email.isRead ? '' : '[UNREAD] '}${flagMarker(email)}`
         return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\nID: ${email.id}\n`
       })
       .join('\n')

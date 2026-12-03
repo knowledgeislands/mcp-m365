@@ -48,9 +48,9 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 
 | Tool                           | Description                                                             |
 | ------------------------------ | ----------------------------------------------------------------------- |
-| `m365_email_messages_list`     | List recent emails from inbox, folder path, or explicit folder ID.      |
-| `m365_email_messages_search`   | Search emails by query and/or date range. †                             |
-| `m365_email_message_get`       | Read email content.                                                     |
+| `m365_email_messages_list`     | List recent emails from inbox, folder path, or explicit folder ID, with each one's follow-up flag. |
+| `m365_email_messages_search`   | Search emails by query and/or date range, with each one's follow-up flag. † |
+| `m365_email_message_get`       | Read email content and its follow-up flag status.                       |
 | `m365_email_attachments_list`  | List bounded attachment metadata pages without file bytes.            |
 | `m365_email_attachment_get`    | Retrieve one file up to 256 KiB as untrusted base64 data.             |
 | `m365_email_draft_create`      | Save an email draft, optionally with bounded inline file attachments. |

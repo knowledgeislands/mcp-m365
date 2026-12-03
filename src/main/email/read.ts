@@ -9,6 +9,7 @@ import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { processHtmlEmail } from '../../utils/html-sanitizer.js'
 import { errorText } from '../../utils/results.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
+import { flagStatusOf } from './flag.js'
 
 export const handleReadEmail = async (ctx: GraphContext, args: any): Promise<any> => {
   const emailId = args.id
@@ -47,6 +48,7 @@ export const handleReadEmail = async (ctx: GraphContext, args: any): Promise<any
           ? email.bccRecipients.map((r: any) => `${r.emailAddress.name} (${r.emailAddress.address})`).join(', ')
           : 'None'
       const date = new Date(email.receivedDateTime).toLocaleString()
+      const flagStatus = flagStatusOf(email)
 
       let body = ''
       let bodyNote = ''
@@ -81,7 +83,7 @@ To: ${to}
 ${cc !== 'None' ? `CC: ${cc}\n` : ''}${bcc !== 'None' ? `BCC: ${bcc}\n` : ''}Subject: ${email.subject}
 Date: ${date}
 Importance: ${email.importance || 'normal'}
-Has Attachments: ${email.hasAttachments ? 'Yes' : 'No'}
+${flagStatus ? `Flag: ${flagStatus}\n` : ''}Has Attachments: ${email.hasAttachments ? 'Yes' : 'No'}
 ${bodyNote}
 ${body}`
 

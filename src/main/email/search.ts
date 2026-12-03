@@ -7,6 +7,7 @@ import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { kqlFreeTextClause, kqlPropertyClause, messageSearchQuery } from '../../utils/kql.js'
 import { errorText } from '../../utils/results.js'
 import { callGraphAPIPaginated, type GraphContext } from '../graph-client/index.js'
+import { emailItemSchema, flagMarker } from './flag.js'
 import { resolveFolderPath } from './folder-utils.js'
 
 /**
@@ -25,7 +26,7 @@ export const emailSearchResultSchema = z
     search: z.string().optional(),
     originalTerms: z.record(z.string(), z.any()).optional(),
     filters: z.record(z.string(), z.any()).optional(),
-    items: z.array(z.any()).optional()
+    items: z.array(emailItemSchema).optional()
   })
   .loose()
 
@@ -305,7 +306,7 @@ export const formatSearchResults = (response: any): any => {
     .map((email: any, index: number) => {
       const sender = email.from?.emailAddress || { name: 'Unknown', address: 'unknown' }
       const date = new Date(email.receivedDateTime).toLocaleString()
-      const readStatus = email.isRead ? '' : '[UNREAD] '
+      const readStatus = `${email.isRead ? '' : '[UNREAD] '}${flagMarker(email)}`
 
       return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\nID: ${email.id}\n`
     })

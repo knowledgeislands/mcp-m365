@@ -129,6 +129,17 @@ describe('handleReadEmail', () => {
     expect(r.content[0].text).toContain('Importance: normal')
   })
 
+  it('shows the follow-up flag status, and no flag line when Graph sent none', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockCallGraphAPI.mockResolvedValue({ ...baseEmail, flag: { flagStatus: 'complete' } })
+    const r = await handleReadEmail(ctx, { id: 'm1' })
+    expect(r.content[0].text).toContain('Importance: normal\nFlag: complete\nHas Attachments: No')
+    expect(mockCallGraphAPI.mock.calls[0][5].$select.split(',')).toContain('flag')
+    mockCallGraphAPI.mockResolvedValue(baseEmail)
+    const bare = await handleReadEmail(ctx, { id: 'm1' })
+    expect(bare.content[0].text).not.toContain('Flag:')
+  })
+
   it('marks attachments present in the formatted output', async () => {
     mockEnsureAuthenticated.mockResolvedValue('tok')
     mockCallGraphAPI.mockResolvedValue({ ...baseEmail, hasAttachments: true })

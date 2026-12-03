@@ -44,7 +44,8 @@ describe('handleListEmails', () => {
         }
       },
       receivedDateTime: '2024-01-14T15:20:00Z',
-      isRead: true
+      isRead: true,
+      flag: { flagStatus: 'flagged' }
     }
   ]
 
@@ -84,6 +85,9 @@ describe('handleListEmails', () => {
       expect(result.content[0].text).toContain('Found 2 emails in inbox')
       expect(result.content[0].text).toContain('Test Email 1')
       expect(result.content[0].text).toContain('[UNREAD]')
+      expect(result.content[0].text).toContain('[FLAGGED] ')
+      expect(result.structuredContent.items[1].flag).toEqual({ flagStatus: 'flagged' })
+      expect(mockCallGraphAPIPaginated.mock.calls[0][4].$select.split(',')).toContain('flag')
     })
 
     test('should list emails from specified folder', async () => {

@@ -219,7 +219,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_message_get',
     {
       description:
-        'Reads the content of a specific email. HTML emails are securely sanitized to extract only visible text, preventing prompt injection attacks via hidden content.',
+        'Reads the content of a specific email. HTML emails are securely sanitized to extract only visible text, preventing prompt injection attacks via hidden content. Shows the follow-up flag status (flagged, complete or notFlagged).',
       inputSchema: z
         .object({
           id: graphIdSchema.describe('ID of the email to read'),
@@ -293,7 +293,8 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
   server.registerTool(
     'm365_email_messages_list',
     {
-      description: 'Lists recent emails from your inbox',
+      description:
+        "Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged.",
       inputSchema: z
         .object({
           folder: z
@@ -330,7 +331,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_search',
     {
       description:
-        'Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead.',
+        "Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged.",
       inputSchema: z
         .object({
           query: z

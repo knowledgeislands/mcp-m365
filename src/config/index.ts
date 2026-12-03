@@ -77,9 +77,9 @@ export const M365_DEFAULT_SCOPES = [
 export const GRAPH_API_ENDPOINT = 'https://graph.microsoft.com/v1.0/'
 
 export const EMAIL_SELECT_FIELDS =
-  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,hasAttachments,importance,isRead'
+  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,hasAttachments,importance,isRead,flag'
 export const EMAIL_DETAIL_FIELDS =
-  'id,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,importance,isRead,internetMessageHeaders'
+  'id,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,importance,isRead,flag,internetMessageHeaders'
 
 export const CALENDAR_SELECT_FIELDS =
   'id,subject,bodyPreview,start,end,location,organizer,attendees,isAllDay,isCancelled'
