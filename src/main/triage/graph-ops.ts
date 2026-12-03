@@ -72,12 +72,25 @@ export const childPaths = (map: FolderMap, parentPath: string): string[] => {
   )
 }
 
-/** Read messages from a folder, oldest first so repeated batched runs make monotonic progress. */
+/**
+ * Graph filter for a folder the aged pass reads outside `_TRIAGE`: read mail
+ * that is not flagged, so unread and flagged mail never fills the window. Graph
+ * wants the `$orderby` property to lead the filter, hence the always-true bound.
+ */
+export const READ_UNFLAGGED_FILTER =
+  "receivedDateTime ge 1970-01-01T00:00:00Z and isRead eq true and flag/flagStatus ne 'flagged'"
+
+/**
+ * Read messages from a folder, oldest first so repeated batched runs make
+ * monotonic progress. `readUnflaggedOnly` asks Graph for read, unflagged mail
+ * only; the engine guard still checks each message itself.
+ */
 export const listFolderMessages = async (
   ctx: GraphContext,
   accessToken: string,
   folderId: string,
-  top: number
+  top: number,
+  readUnflaggedOnly = false
 ): Promise<any[]> => {
   const response: any = await callGraphAPI(
     ctx.graphApiEndpoint,
@@ -89,7 +102,8 @@ export const listFolderMessages = async (
       $top: top,
       $select: TRIAGE_SELECT_FIELDS,
       $expand: TRIAGE_EXPAND,
-      $orderby: 'receivedDateTime asc'
+      $orderby: 'receivedDateTime asc',
+      ...(readUnflaggedOnly ? { $filter: READ_UNFLAGGED_FILTER } : {})
     }
   )
   return Array.isArray(response?.value) ? response.value : []

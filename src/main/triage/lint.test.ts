@@ -80,6 +80,13 @@ describe('groupSubsumes', () => {
     )
   })
 
+  it('recognises a category under a prefix, or a narrower prefix, claiming the wider prefix', () => {
+    expect(groupSubsumes(groupOf('category:"HNR/*" -> move:X'), groupOf('category:HNR/Sky -> move:Y'))).toBe(true)
+    expect(groupSubsumes(groupOf('category:"HNR/*" -> move:X'), groupOf('category:"hnr/s*" -> move:Y'))).toBe(true)
+    expect(groupSubsumes(groupOf('category:"HNR/*" -> move:X'), groupOf('category:TMX/Sky -> move:Y'))).toBe(false)
+    expect(groupSubsumes(groupOf('category:HNR/Sky -> move:X'), groupOf('category:"HNR/*" -> move:Y'))).toBe(false)
+  })
+
   it('does not relate unrelated keys', () => {
     expect(groupSubsumes(groupOf('type:calendar-invite -> move:A'), groupOf('subject:BFBS -> move:B'))).toBe(false)
   })
@@ -349,6 +356,35 @@ describe('lintRules — thread-follow', () => {
   })
 })
 
+describe('lintRules — outside _TRIAGE', () => {
+  it('refuses a non-move action on a rule that names a folder outside _TRIAGE', () => {
+    const found = find(
+      'folder:"D12/04 Decide" idle:14d -> move:D12/10 Deposit, mark:read, delete',
+      'outside-triage-action'
+    )
+    expect(found).toMatchObject({
+      severity: 'error',
+      line: 4,
+      message: '"D12/04 Decide" is outside _TRIAGE, where the engine allows only move: — not mark:read, delete'
+    })
+  })
+
+  it('accepts a move, and leaves _TRIAGE folders, negated folders and folder-free rules alone', () => {
+    for (const body of [
+      'folder:"D12/04 Decide" idle:14d -> move:D12/10 Deposit, suggest',
+      'folder:"981 Delete" age:7d -> delete',
+      'folder:"_TRIAGE/981 Delete" age:7d -> delete',
+      '!folder:"D12/04 Decide" age:7d -> delete',
+      'age:7d -> delete'
+    ])
+      expect(codes(body)).not.toContain('outside-triage-action')
+  })
+
+  it('counts idle: as a broad predicate', () => {
+    expect(codes(`idle:14d -> move:Y\nsender:a@example.com -> move:Z\n${FALLBACK}`)).toContain('broad-rule-collision')
+  })
+})
+
 describe('lintRules — categories', () => {
   /** A note with an inbound block and, when `declared` is given, a categories block. */
   const note = (body: string, declared?: string) =>
@@ -409,6 +445,15 @@ describe('lintRules — categories', () => {
 
   it('stays quiet for tag: alone without a block, as the live note uses it', () => {
     expect(categoryFindings('subject:a -> tag:5G-EMERGE, move:X')).toEqual([])
+  })
+
+  it('accepts a category: prefix that covers a declared name, and refuses one that covers none', () => {
+    expect(categoryFindings('category:"HNR/*" -> hold', 'HNR/Sky\nPartner')).toEqual([])
+    expect(categoryFindings('category:"hnr/*" -> hold', 'HNR/Sky')).toEqual([])
+    const found = categoryFindings('category:"TMX/*" -> hold', 'HNR/Sky')
+    expect(found.map((f) => [f.code, f.message])).toEqual([
+      ['unknown-category', 'category prefix "TMX/*" covers no category declared in the categories block']
+    ])
   })
 
   it('does not treat category: as a broad predicate', () => {

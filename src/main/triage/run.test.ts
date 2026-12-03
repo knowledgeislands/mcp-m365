@@ -1066,6 +1066,150 @@ describe('handleAgedRun', () => {
   })
 })
 
+describe('handleAgedRun — a source folder outside _TRIAGE', () => {
+  const D12_FOLDERS = [
+    ...FOLDERS,
+    { id: 'd12-id', displayName: 'D12', parentFolderId: 'root' },
+    { id: 'decide-id', displayName: '04 Decide', parentFolderId: 'd12-id' },
+    { id: 'deposit-id', displayName: '10 Deposit', parentFolderId: 'd12-id' }
+  ]
+  const NOW = Date.now()
+  const daysAgo = (days: number) => new Date(NOW - days * 86_400_000).toISOString()
+  const decided = (over: Record<string, unknown> = {}) =>
+    message({
+      receivedDateTime: '2020-01-01T00:00:00Z',
+      lastModifiedDateTime: daysAgo(20),
+      isRead: true,
+      flag: { flagStatus: 'notFlagged' },
+      categories: ['HNR/Sky'],
+      ...over
+    })
+  const aged = (...lines: string[]) => ['## Aged', '', '```rules v1', ...lines, '```'].join('\n')
+  const H40 = aged(
+    'folder:"D12/04 Decide" category:"HNR/*" idle:14d !status:unread status:unflagged -> move:D12/10 Deposit'
+  )
+
+  /** `D12/04 Decide` lists `messages`; the identity lookups find the same message; a move succeeds. */
+  const stubDecide = (messages: unknown[]) => {
+    const listed: { path: string; params: Record<string, unknown> }[] = []
+    mockCall.mockImplementation(
+      async (_e: string, _t: string, method: string, apiPath: string, _d: unknown, params: Record<string, unknown>) => {
+        if (method === 'GET' && apiPath.endsWith('/messages')) {
+          listed.push({ path: apiPath, params })
+          return { value: apiPath === 'me/mailFolders/decide-id/messages' ? messages : [] }
+        }
+        if (method === 'GET') return messages[0]
+        if (method === 'POST') return { id: 'msg-moved' }
+        return {}
+      }
+    )
+    return listed
+  }
+
+  beforeEach(() => {
+    mockGetAllFolders.mockResolvedValue(D12_FOLDERS)
+  })
+
+  it('reads the named full path, asking Graph for read unflagged mail only, and moves concluded mail', async () => {
+    const listed = stubDecide([decided()])
+    const result = await handleAgedRun(ctx, { rules: H40, mode: 'live' })
+    expect(listed.map((l) => l.path)).toEqual(['me/mailFolders/decide-id/messages'])
+    expect(listed[0]?.params.$filter).toBe(
+      "receivedDateTime ge 1970-01-01T00:00:00Z and isRead eq true and flag/flagStatus ne 'flagged'"
+    )
+    expect(listed[0]?.params.$select).toContain('lastModifiedDateTime')
+    expect(result.structuredContent).toMatchObject({ acted: 1, remaining: false })
+    expect(result.structuredContent.items[0]).toMatchObject({
+      destination: 'D12/10 Deposit',
+      applied: [{ action: 'move:D12/10 Deposit', ok: true }]
+    })
+    expect(result.structuredContent.guarded).toBeUndefined()
+    expect(mockCall).toHaveBeenCalledWith(GRAPH_API_ENDPOINT, 'token', 'POST', 'me/messages/msg-1/move', {
+      destinationId: 'deposit-id'
+    })
+    // A move keeps categories: nothing patches the message.
+    expect(mockCall).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'PATCH',
+      expect.anything(),
+      expect.anything()
+    )
+  })
+
+  it('leaves mail changed within the idle window, or carrying no matching category', async () => {
+    stubDecide([decided({ lastModifiedDateTime: daysAgo(3) }), decided({ id: 'msg-2', categories: ['Other'] })])
+    const result = await handleAgedRun(ctx, { rules: H40 })
+    expect(result.structuredContent).toMatchObject({ acted: 0, unmatched: 2 })
+  })
+
+  it('refuses unread or flagged mail whatever the rule says, and reports it', async () => {
+    const rules = aged('folder:"D12/04 Decide" -> move:D12/10 Deposit')
+    stubDecide([
+      decided({ isRead: false }),
+      decided({ id: 'msg-2', subject: 'Flagged', flag: { flagStatus: 'flagged' } })
+    ])
+    const result = await handleAgedRun(ctx, { rules, mode: 'live' })
+    expect(result.structuredContent.acted).toBe(0)
+    expect(result.structuredContent.guarded).toEqual([
+      expect.objectContaining({ folder: 'D12/04 Decide', reason: 'unread mail outside _TRIAGE is never acted on' }),
+      expect.objectContaining({ subject: 'Flagged', reason: 'flagged mail outside _TRIAGE is never acted on' })
+    ])
+    expect(result.content[0].text).toContain('Refused by the engine guard outside _TRIAGE')
+    expect(mockCall).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      'POST',
+      expect.anything(),
+      expect.anything()
+    )
+  })
+
+  it('refuses anything but a move outside _TRIAGE, for a rule that does not name the folder too', async () => {
+    // The lint stops a rule naming the folder with a delete; a rule without `folder:` still reaches it.
+    const rules = aged(
+      'folder:"D12/04 Decide" category:"HNR/Keep" -> move:D12/10 Deposit',
+      'category:"HNR/*" -> delete'
+    )
+    stubDecide([decided()])
+    const result = await handleAgedRun(ctx, { rules, mode: 'live' })
+    expect(result.structuredContent.acted).toBe(0)
+    expect(result.structuredContent.guarded[0].reason).toBe('only move: is allowed outside _TRIAGE, not delete')
+    expect(mockCall).not.toHaveBeenCalledWith(GRAPH_API_ENDPOINT, 'token', 'DELETE', 'me/messages/msg-1')
+  })
+
+  it('refuses to run a rule that names a folder outside _TRIAGE with a non-move action', async () => {
+    const rules = aged('folder:"D12/04 Decide" idle:14d -> move:D12/10 Deposit, mark:read')
+    const result = await handleAgedRun(ctx, { rules, mode: 'live' })
+    expect(result.content[0].text).toMatch(/Refusing to run.*\n.*outside-triage-action/)
+    expect(mockCall).not.toHaveBeenCalled()
+  })
+
+  it('walks every _TRIAGE subfolder and nothing outside it when no rule names a folder', async () => {
+    const listed = stubDecide([decided()])
+    await handleAgedRun(ctx, { rules: aged('age:7d -> delete') })
+    expect(listed.map((l) => l.path)).toEqual([
+      'me/mailFolders/unknown-id/messages',
+      'me/mailFolders/emerge-id/messages',
+      'me/mailFolders/junk-id/messages'
+    ])
+  })
+
+  it('walks named _TRIAGE subfolders and outside folders together, guarding only the outside one', async () => {
+    const rules = aged(
+      'folder:"991 Junk" age:7d -> delete',
+      'folder:"D12/04 Decide" idle:14d -> move:D12/10 Deposit',
+      'folder:"D12/Missing" -> move:D12/10 Deposit'
+    )
+    const listed = stubDecide([decided()])
+    await handleAgedRun(ctx, { rules })
+    expect(listed.map((l) => [l.path, l.params.$filter])).toEqual([
+      ['me/mailFolders/junk-id/messages', undefined],
+      ['me/mailFolders/decide-id/messages', expect.stringContaining('isRead eq true')]
+    ])
+  })
+})
+
 describe('handleAgedRun — save-attachments', () => {
   const agedWithAttachment = (over: Record<string, unknown> = {}) =>
     message({

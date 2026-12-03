@@ -146,7 +146,8 @@ const validateValue = (key: PredicateKey, value: string): string | null => {
     return `invalid importance: "${value}" (expected ${IMPORTANCE_VALUES.join(', ')})`
   if (key === 'status' && !(STATUS_VALUES as readonly string[]).includes(value))
     return `invalid status: "${value}" (expected ${STATUS_VALUES.join(', ')})`
-  if (key === 'age' && !AGE_RE.test(value)) return `invalid age: "${value}" (expected Nd, e.g. 7d)`
+  if ((key === 'age' || key === 'idle') && !AGE_RE.test(value))
+    return `invalid ${key}: "${value}" (expected Nd, e.g. 7d)`
   if (key === 'has' && !(HAS_VALUES as readonly string[]).includes(value))
     return `invalid has: "${value}" (expected ${HAS_VALUES.join(', ')})`
   if (key === 'thread' && !(THREAD_VALUES as readonly string[]).includes(value))

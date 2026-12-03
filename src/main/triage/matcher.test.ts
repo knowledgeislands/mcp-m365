@@ -186,6 +186,26 @@ describe('evaluatePredicate', () => {
     expect(evaluatePredicate(term('folder:"111 Partner"'), record(), ctx)).toBe(false)
   })
 
+  it('reads a bare folder name as a _TRIAGE subfolder and a value with a / as a full path', () => {
+    const decide = record({ folder: 'D12/04 Decide' })
+    expect(evaluatePredicate(term('folder:"D12/04 Decide"'), decide, ctx)).toBe(true)
+    expect(evaluatePredicate(term('folder:"d12/04 decide"'), decide, ctx)).toBe(true)
+    expect(evaluatePredicate(term('folder:"04 Decide"'), decide, ctx)).toBe(false)
+    const partner = record({ folder: '_TRIAGE/111 Partner' })
+    expect(evaluatePredicate(term('folder:"111 Partner"'), partner, ctx)).toBe(true)
+    expect(evaluatePredicate(term('folder:"_TRIAGE/111 Partner"'), partner, ctx)).toBe(true)
+    expect(evaluatePredicate(term('folder:"_TRIAGE/111 Partner"'), record({ folder: '111 Partner' }), ctx)).toBe(true)
+  })
+
+  it('tests idle: against the last change, not arrival, and never holds without one', () => {
+    const changed = (days: number) => new Date(NOW.getTime() - days * 86_400_000).toISOString()
+    const old = { received: '2020-01-01T00:00:00Z' }
+    expect(evaluatePredicate(term('idle:14d'), record({ ...old, modified: changed(15) }), ctx)).toBe(true)
+    expect(evaluatePredicate(term('idle:14d'), record({ ...old, modified: changed(13) }), ctx)).toBe(false)
+    expect(evaluatePredicate(term('idle:14d'), record(old), ctx)).toBe(false)
+    expect(evaluatePredicate(term('idle:14d'), record({ modified: 'not a date' }), ctx)).toBe(false)
+  })
+
   it('holds thread:filed only once the run layer has resolved a filed folder', () => {
     const t = term('thread:filed')
     expect(
@@ -271,6 +291,15 @@ describe('evaluateTerm — category', () => {
 
   it('treats a message with no categories as carrying none', () => {
     expect(evaluateTerm(term('category:X'), record(), ctx)).toBe(false)
+  })
+
+  it('reads a trailing * as a prefix, in any case', () => {
+    const tagged = record({ categories: ['Other', 'HNR/Sky'] })
+    expect(evaluateTerm(term('category:"HNR/*"'), tagged, ctx)).toBe(true)
+    expect(evaluateTerm(term('category:"hnr/s*"'), tagged, ctx)).toBe(true)
+    expect(evaluateTerm(term('category:"HNR/B*"'), tagged, ctx)).toBe(false)
+    expect(evaluateTerm(term('!category:"HNR/*"'), record({ categories: ['Other'] }), ctx)).toBe(true)
+    expect(evaluateTerm(term('category:"HNR/*"'), record(), ctx)).toBe(false)
   })
 })
 

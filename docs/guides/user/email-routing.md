@@ -36,7 +36,7 @@ predicates -> actions [# comment]
 
 Juxtaposition is AND, `|` is OR across whole AND-groups, `!` negates a single predicate, and `*` matches everything — valid only as the mandatory final fallback.
 
-- **Predicates:** `type:`, `party:`, `sender:`, `to:`, `cc:`, `subject:`, `body:`, `importance:`, `status:`, `age:`, `folder:`, `has:`, `thread:`, `forwarded-to:`, `category:`.
+- **Predicates:** `type:`, `party:`, `sender:`, `to:`, `cc:`, `subject:`, `body:`, `importance:`, `status:`, `age:`, `idle:`, `folder:`, `has:`, `thread:`, `forwarded-to:`, `category:`.
 - **Actions:** `move:`, `tag:`, `untag:`, `mark:`, `save-attachments:`, `delete`, `suggest`, `hold`.
 
 ```text
@@ -52,7 +52,27 @@ A rule's actions run in written order and stop at the first failure. That orderi
 
 Address patterns match an exact address (`noreply@code.example.net`), any local part at a domain (`*@partner.example.com`), a local-part wildcard (`receipts+*@payments.example.net`), or a domain and its subdomains (`*@*.cloud.example.net`). A bare `*@domain` deliberately does **not** reach subdomains: if it did, a broad disposal rule would silently swallow a later, more specific subdomain rule, and first-match-wins means you would never see it happen.
 
-Two blocks are recognised beyond `rules`: an `inbound` block, which `m365_email_routing_triage` applies to Inbox mail, and an `aged` block, which `m365_email_routing_aged` applies across the `_TRIAGE` subfolders as a retention pass.
+Two blocks are recognised beyond `rules`: an `inbound` block, which `m365_email_routing_triage` applies to Inbox mail, and an `aged` block, which `m365_email_routing_aged` applies across the `_TRIAGE` subfolders as a retention pass, and to any other folder an aged rule names by full path.
+
+## Move mail on from a folder outside `_TRIAGE`
+
+In the `aged` block, `folder:` names a `_TRIAGE` subfolder by its bare name, as in `folder:"981 Delete"`, quoted or not. A value with a `/` is a full mailbox path instead, so `folder:"Projects/Decide"` reads that folder wherever it sits. The pass reads each folder a rule names in its own window, as it reads each `_TRIAGE` subfolder. With no `folder:` in the block, it reads every `_TRIAGE` subfolder and nothing outside.
+
+```text
+folder:"Projects/Decide" category:"Project/*" idle:14d !status:unread status:unflagged -> move:Projects/Deposit
+```
+
+Outside `_TRIAGE` the engine keeps three limits itself, whatever the rule says:
+
+- **Only read, unflagged mail.** It asks Graph for read mail that is not flagged, and checks each message again before acting. An unread or flagged message a rule matches is listed in `guarded` with the reason, and nothing is done to it. Mail whose flag is complete may move.
+- **Only `move:`.** No `delete`, `mark:`, `tag:`, `untag:` or `save-attachments:`. The lint refuses a rule that names a folder outside `_TRIAGE` with any of them, as `outside-triage-action`, and the pass will not run. A rule with no `folder:` that reaches such mail is refused message by message and listed in `guarded`.
+- **Categories stay.** A move keeps every category the message carries, and no other action may change them.
+
+`guarded` is present only when the pass refused something. `move:@thread` counts as a move.
+
+### How long mail has sat: `idle:`
+
+`age:` counts from when a message arrived. `idle:Nd` counts from when it last changed: it holds when Graph's `lastModifiedDateTime` is more than N days ago. Microsoft Graph records no time a message was read, so `idle:` is the nearest honest test, and it reads as "unchanged for N days", never "read N days ago". Anything that changes the message resets it: reading it or marking it unread, setting or clearing a flag, adding or removing a category (including an `untag:` by this engine), moving it, and many touches in an Outlook client. Pair it with `!status:unread` when you mean mail that has sat read.
 
 ## Follow a conversation to its folder
 
@@ -104,7 +124,7 @@ The original and its forward usually carry the same attachment, so put `save-att
 
 `tag:` adds a category to a message, and three more terms let a rule read and act on what it finds there:
 
-- `category:<name>` holds when the message carries that category, compared without regard to case, as Outlook compares them. It can be negated.
+- `category:<name>` holds when the message carries that category, compared without regard to case, as Outlook compares them. It can be negated. A trailing `*` makes it a prefix: `category:"Project/*"` holds for any category whose name starts `Project/`. In a note with a categories block, a prefix must cover at least one declared name.
 - `untag:<name>` removes the category and leaves the others in place. A message without it is left alone, with no write.
 - `hold` claims the message and does nothing to it. It must be the rule's only action.
 

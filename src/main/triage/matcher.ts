@@ -6,6 +6,7 @@
  * the code that runs against the live mailbox.
  */
 
+import { resolveFolderTerm } from './folders.js'
 import { renderGroup } from './parser.js'
 import type { AndGroup, EmailRecord, MatchResult, PredicateTerm, Rule, TypeValue } from './types.js'
 
@@ -105,6 +106,11 @@ const contains = (haystack: string, needle: string): boolean => haystack.toLower
 const anyAddressMatches = (pattern: string, addresses: readonly string[]): boolean =>
   addresses.some((a) => matchesAddress(pattern, a))
 
+/** Does the message sit in the folder a `folder:` value names? Both sides resolve to a full path first. */
+const inFolder = (record: EmailRecord, value: string): boolean =>
+  record.folder !== undefined &&
+  resolveFolderTerm(record.folder).toLowerCase() === resolveFolderTerm(value).toLowerCase()
+
 const evaluateStatus = (value: string, record: EmailRecord): boolean => {
   if (value === 'unread') return record.isRead === false
   if (value === 'replied') return record.replied === true
@@ -137,8 +143,12 @@ export const evaluatePredicate = (term: PredicateTerm, record: EmailRecord, ctx:
     case 'thread':
       return Boolean(record.thread?.folder)
     case 'category': {
+      // A trailing `*` makes the value a prefix: `category:"HNR/*"` holds for any category starting `HNR/`.
       const wanted = term.value.toLowerCase()
-      return (record.categories ?? []).some((name) => name.toLowerCase() === wanted)
+      const prefix = wanted.endsWith('*') ? wanted.slice(0, -1) : null
+      return (record.categories ?? []).some((name) =>
+        prefix === null ? name.toLowerCase() === wanted : name.toLowerCase().startsWith(prefix)
+      )
     }
     case 'forwarded-to':
       return record.forwards?.[term.value.toLowerCase()]?.length === 1
@@ -148,9 +158,17 @@ export const evaluatePredicate = (term: PredicateTerm, record: EmailRecord, ctx:
       if (Number.isNaN(received)) return false
       return ctx.now.getTime() - received > days * MS_PER_DAY
     }
+    case 'idle': {
+      // Unchanged for N days. Graph has no read time, so this is the closest
+      // honest test: any change to the message resets it, not only reading.
+      const days = Number.parseInt(term.value, 10)
+      const modified = Date.parse(record.modified ?? '')
+      if (Number.isNaN(modified)) return false
+      return ctx.now.getTime() - modified > days * MS_PER_DAY
+    }
     /* v8 ignore next 2 — exhaustive over PredicateKey; `folder` is the final arm */
     default:
-      return (record.folder ?? '').toLowerCase() === term.value.toLowerCase()
+      return inFolder(record, term.value)
   }
 }
 

@@ -202,6 +202,7 @@ describe('parseRules — diagnostics', () => {
     ['importance:urgent -> move:X', /invalid importance/],
     ['status:starred -> move:X', /invalid status/],
     ['age:7 -> move:X', /invalid age/],
+    ['idle:2w -> move:X', /invalid idle: "2w"/],
     ['has:pdf -> move:X', /invalid has/]
   ])('rejects an invalid enumerated value in %s', (body, expected) => {
     expect(errorsFor(body)[0]).toMatch(expected)

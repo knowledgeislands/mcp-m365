@@ -119,7 +119,7 @@ Everything the engine touches on disk must resolve inside `MCP_M365_TRIAGE_ROOTS
 | Tool | Purpose |
 | --- | --- |
 | `m365_email_routing_triage` | Classify Inbox mail against the `inbound` rule block and apply the first matching rule's actions. |
-| `m365_email_routing_aged` | Apply the `aged` retention block across the `_TRIAGE` subfolders. |
+| `m365_email_routing_aged` | Apply the `aged` retention block across the `_TRIAGE` subfolders, and any folder a rule names by full path, where it only moves read, unflagged mail. |
 | `m365_email_routing_lint` | Static checks over a rule file — parse errors, unreachable rules, duplicates, broad-rule collisions, unknown move targets. No mailbox access. |
 | `m365_email_routing_drift` | Report messages the user has re-routed by hand and prune the tracking cache. Returns the diff; writes no suggestions. |
 

@@ -1,4 +1,4 @@
-import { isThreadTarget, resolveMoveTarget } from './folders.js'
+import { isThreadTarget, isTriagePath, outsideTriageRefusal, resolveFolderTerm, resolveMoveTarget } from './folders.js'
 import { MESSAGE_CLASS_PROPERTY, toEmailRecord } from './message.js'
 
 describe('toEmailRecord', () => {
@@ -50,7 +50,14 @@ describe('toEmailRecord', () => {
   })
 
   it('records the folder for the aged pass', () => {
-    expect(toEmailRecord(graphMessage, '111 Partner').folder).toBe('111 Partner')
+    expect(toEmailRecord(graphMessage, '_TRIAGE/111 Partner').folder).toBe('_TRIAGE/111 Partner')
+  })
+
+  it('carries the last change so idle: can test it', () => {
+    expect(toEmailRecord({ ...graphMessage, lastModifiedDateTime: '2026-08-01T00:00:00Z' }).modified).toBe(
+      '2026-08-01T00:00:00Z'
+    )
+    expect(toEmailRecord(graphMessage).modified).toBeUndefined()
   })
 
   it('converts an HTML body to text so body predicates see prose, not markup', () => {
@@ -141,5 +148,50 @@ describe('isThreadTarget', () => {
     expect(isThreadTarget({ kind: 'move', value: '111 Partner', quoted: false })).toBe(false)
     expect(isThreadTarget({ kind: 'tag', value: '@thread' })).toBe(false)
     expect(isThreadTarget({ kind: 'move' })).toBe(false)
+  })
+})
+
+describe('resolveFolderTerm and isTriagePath', () => {
+  it('reads a bare name as a _TRIAGE subfolder, quoted or not, and a value with a / as a full path', () => {
+    expect(resolveFolderTerm('981 Delete')).toBe('_TRIAGE/981 Delete')
+    expect(resolveFolderTerm(' D12/04 Decide ')).toBe('D12/04 Decide')
+    expect(resolveFolderTerm('_TRIAGE/981 Delete')).toBe('_TRIAGE/981 Delete')
+  })
+
+  it('knows a path inside _TRIAGE in any case', () => {
+    expect(isTriagePath('_triage/981 Delete')).toBe(true)
+    expect(isTriagePath('_TRIAGE')).toBe(false)
+    expect(isTriagePath('D12/04 Decide')).toBe(false)
+  })
+})
+
+describe('outsideTriageRefusal', () => {
+  const base = { subject: 's', body: '', from: 'a@example.com', to: [], cc: [], received: '' }
+  const decide = { ...base, folder: 'D12/04 Decide', isRead: true, flag: 'unflagged' as const }
+  const move = { kind: 'move' as const, value: 'D12/10 Deposit' }
+
+  it('does not guard the inbound pass or mail inside _TRIAGE', () => {
+    expect(outsideTriageRefusal({ ...base, isRead: false }, [{ kind: 'delete' }])).toBeNull()
+    expect(outsideTriageRefusal({ ...base, folder: '981 Delete', isRead: false }, [{ kind: 'delete' }])).toBeNull()
+    expect(outsideTriageRefusal({ ...base, folder: '_TRIAGE/981 Delete' }, [{ kind: 'delete' }])).toBeNull()
+  })
+
+  it('allows a move of read mail that is unflagged or complete', () => {
+    expect(outsideTriageRefusal(decide, [move])).toBeNull()
+    expect(outsideTriageRefusal({ ...decide, flag: 'complete' }, [move, { kind: 'suggest' }])).toBeNull()
+  })
+
+  it('refuses unread mail, mail with no read state, and flagged mail', () => {
+    expect(outsideTriageRefusal({ ...decide, isRead: false }, [move])).toMatch(/^unread/)
+    const { isRead: _unknown, ...noReadState } = decide
+    expect(outsideTriageRefusal(noReadState, [move])).toMatch(/^unread/)
+    expect(outsideTriageRefusal({ ...decide, flag: 'flagged' }, [move])).toMatch(/^flagged/)
+  })
+
+  it('refuses every action but a move', () => {
+    expect(outsideTriageRefusal(decide, [move, { kind: 'mark', value: 'read' }, { kind: 'untag', value: 'X' }])).toBe(
+      'only move: is allowed outside _TRIAGE, not mark, untag'
+    )
+    expect(outsideTriageRefusal(decide, [{ kind: 'delete' }])).toBe('only move: is allowed outside _TRIAGE, not delete')
   })
 })

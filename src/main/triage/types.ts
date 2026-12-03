@@ -19,6 +19,7 @@ export const PREDICATE_KEYS = [
   'importance',
   'status',
   'age',
+  'idle',
   'folder',
   'has',
   'thread',
@@ -33,7 +34,7 @@ export type PredicateKey = (typeof PREDICATE_KEYS)[number]
  * claim mail that a later, topically-specific rule was written for — the
  * calendar-invite/project-route collision class the lint must catch.
  */
-export const BROAD_KEYS: readonly PredicateKey[] = ['type', 'status', 'importance', 'age', 'thread'] as const
+export const BROAD_KEYS: readonly PredicateKey[] = ['type', 'status', 'importance', 'age', 'idle', 'thread'] as const
 
 export const TYPE_VALUES = ['calendar-invite', 'calendar-response', 'calendar-update'] as const
 export const HAS_VALUES = ['attachment'] as const
@@ -171,6 +172,11 @@ export interface EmailRecord {
   cc: string[]
   /** ISO 8601 received timestamp. */
   received: string
+  /**
+   * ISO 8601 time the message last changed (Graph `lastModifiedDateTime`), tested by `idle:`.
+   * Graph records no read time; any change resets this one — read state, a flag, a category, a move.
+   */
+  modified?: string
   importance?: 'low' | 'normal' | 'high'
   isRead?: boolean
   /** `complete` maps to Outlook's flagStatus `complete`. */
@@ -181,7 +187,10 @@ export interface EmailRecord {
   messageClass?: string
   /** Graph `@odata.type`, e.g. `#microsoft.graph.eventMessageRequest`. Secondary `type:` signal. */
   odataType?: string
-  /** The `_TRIAGE` subfolder the message currently sits in. Only populated for the aged pass. */
+  /**
+   * The folder the message currently sits in. Only populated for the aged pass: its full path, or, in
+   * fixtures, a bare `_TRIAGE` subfolder name, which `folder:` reads as `_TRIAGE/<name>`.
+   */
   folder?: string
   /** Graph `hasAttachments`. Tested by `has:attachment`; true for inline images too, so pair it with a subject or filename test. */
   hasAttachments?: boolean

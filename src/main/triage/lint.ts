@@ -11,7 +11,13 @@
  */
 
 import { withinRootsLexically } from '../../utils/paths.js'
-import { isThreadTarget, resolveMoveTarget } from './folders.js'
+import {
+  actionsRefusedOutsideTriage,
+  isThreadTarget,
+  isTriagePath,
+  resolveFolderTerm,
+  resolveMoveTarget
+} from './folders.js'
 import { renderAction, renderGroup, renderPredicates } from './parser.js'
 import {
   type AndGroup,
@@ -97,6 +103,9 @@ const implies = (u: PredicateTerm, t: PredicateTerm): boolean => {
     if (t.key !== 'party' && t.key !== u.key) return false
     return patternSubsumes(t.value, u.value)
   }
+  // A category under a prefix, or a narrower prefix, guarantees the wider prefix: `category:HNR/A` implies `category:HNR/*`.
+  if (u.key === 'category' && t.key === 'category' && t.value.endsWith('*'))
+    return u.value.toLowerCase().startsWith(t.value.slice(0, -1).toLowerCase())
   // A longer phrase contains a shorter one: matching `subject:"BFBS Follow"` guarantees matching `subject:BFBS`.
   if (u.key === t.key && TEXT_KEYS.includes(t.key)) return u.value.toLowerCase().includes(t.value.toLowerCase())
   return false
@@ -411,7 +420,33 @@ const checkDeclaredDestinations = (
   }
 }
 
-/** Run every static check over a parsed rule source. Findings are ordered by line. */
+/**
+ * Outside `_TRIAGE` the engine allows only `move:`, so a rule that names such a
+ * folder by full path and asks for anything else could never run as written.
+ * Caught here so the author sees it before a pass refuses message by message.
+ */
+const checkOutsideTriage = (rules: readonly Rule[], findings: LintFinding[]): void => {
+  for (const rule of rules) {
+    const refused = actionsRefusedOutsideTriage(rule.actions)
+    if (refused.length === 0) continue
+    const outside = rule.groups
+      .flatMap((group) => group.terms)
+      .filter(
+        (term): term is PredicateTerm =>
+          isPredicate(term) && term.key === 'folder' && !term.negated && !isTriagePath(resolveFolderTerm(term.value))
+      )
+      .map((term) => resolveFolderTerm(term.value))
+    if (outside.length === 0) continue
+    findings.push({
+      severity: 'error',
+      code: 'outside-triage-action',
+      line: rule.line,
+      message: `"${outside[0]}" is outside _TRIAGE, where the engine allows only move: — not ${refused.map(renderAction).join(', ')}`,
+      source: rule.source
+    })
+  }
+}
+
 /** Every category name a rule spells — its `tag:`/`untag:` values and `category:` tests — in rule order. */
 const categoryNamesIn = (rule: Rule): string[] => [
   ...rule.groups.flatMap((group) =>
@@ -424,6 +459,16 @@ const categoryNamesIn = (rule: Rule): string[] => [
     .map((action) => String(action.value))
 ]
 
+/** `category:` prefixes (`HNR/*`) a rule tests, without the `*`. A `tag:` value is a name, never a prefix. */
+const categoryPrefixesIn = (rule: Rule): Set<string> =>
+  new Set(
+    rule.groups.flatMap((group) =>
+      group.terms
+        .filter((term) => isPredicate(term) && term.key === 'category' && term.value.endsWith('*'))
+        .map((term) => (term as PredicateTerm).value)
+    )
+  )
+
 /**
  * Once the note declares a ```categories block, every name a rule spells must
  * be in it. A typo in `untag:` would otherwise leave the category on every
@@ -435,7 +480,21 @@ const categoryNamesIn = (rule: Rule): string[] => [
 const checkCategories = (rules: readonly Rule[], declared: readonly CategoryDecl[], findings: LintFinding[]): void => {
   const byLower = new Map(declared.map((decl) => [decl.name.toLowerCase(), decl.name]))
   for (const rule of rules) {
+    const prefixes = categoryPrefixesIn(rule)
     for (const name of new Set(categoryNamesIn(rule))) {
+      // A prefix is declared when it covers at least one declared name.
+      if (prefixes.has(name)) {
+        const prefix = name.slice(0, -1).toLowerCase()
+        if (declared.some((decl) => decl.name.toLowerCase().startsWith(prefix))) continue
+        findings.push({
+          severity: 'error',
+          code: 'unknown-category',
+          line: rule.line,
+          message: `category prefix "${name}" covers no category declared in the categories block`,
+          source: rule.source
+        })
+        continue
+      }
       const spelled = byLower.get(name.toLowerCase())
       if (spelled === undefined)
         findings.push({
@@ -483,6 +542,7 @@ const checkUndeclaredCategories = (blocks: readonly RuleBlock[], findings: LintF
   })
 }
 
+/** Run every static check over a parsed rule source. Findings are ordered by line. */
 export const lintRules = (parsed: ParseResult, options: LintOptions = {}): LintFinding[] => {
   const findings: LintFinding[] = parsed.errors.map((error) => ({
     severity: 'error' as const,
@@ -502,6 +562,7 @@ export const lintRules = (parsed: ParseResult, options: LintOptions = {}): LintF
     checkPartyConsolidation(block.rules, findings)
     checkAddressPatterns(block.rules, findings)
     checkThreadTargets(block.rules, findings)
+    checkOutsideTriage(block.rules, findings)
     if (options.knownFolders) checkFolders(block.rules, options.knownFolders, findings)
     checkDestinations(block.rules, parsed.destinations, findings)
     if (parsed.categories) checkCategories(block.rules, parsed.categories, findings)

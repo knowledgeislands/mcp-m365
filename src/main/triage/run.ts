@@ -19,7 +19,14 @@ import { assertWithinRoots } from '../../utils/paths.js'
 import { errorResult, errorText } from '../../utils/results.js'
 import { blockedResult, resolveProtection } from '../protected/index.js'
 import type { TriageContext } from './context.js'
-import { isThreadTarget, resolveMoveTarget, TRIAGE_ROOT } from './folders.js'
+import {
+  isThreadTarget,
+  isTriagePath,
+  outsideTriageRefusal,
+  resolveFolderTerm,
+  resolveMoveTarget,
+  TRIAGE_ROOT
+} from './folders.js'
 import {
   type ActionContext,
   applyActions,
@@ -68,7 +75,8 @@ const BLOCKING_CODES = new Set([
   'unknown-destination',
   'destination-outside-roots',
   'thread-target-without-thread',
-  'unknown-category'
+  'unknown-category',
+  'outside-triage-action'
 ])
 
 /** Largest rule document read from disk. The compiled rule file is ~35 KB; this is a sanity bound, not a target. */
@@ -160,6 +168,16 @@ const forwardAmbiguitySchema = z.object({
   candidates: z.number()
 })
 
+/** A message the engine guard refused outside `_TRIAGE`: reported with the reason, never acted on. */
+const guardedItemSchema = z.object({
+  subject: z.string(),
+  from: z.string(),
+  received: z.string(),
+  folder: z.string(),
+  ruleLine: z.number(),
+  reason: z.string()
+})
+
 /** A message a `hold` rule claimed: reported so the owner can see what is being kept, never acted on. */
 const heldItemSchema = z.object({
   subject: z.string(),
@@ -187,7 +205,9 @@ export const triageRunResultSchema = z
     /** Messages a `forwarded-to:` test found two or more forwards for. Present only when the block tests `forwarded-to:`. */
     forwardAmbiguous: z.array(forwardAmbiguitySchema).optional(),
     /** Messages a `hold` rule claimed and left alone. Present only when the block has a `hold` rule. */
-    held: z.array(heldItemSchema).optional()
+    held: z.array(heldItemSchema).optional(),
+    /** Messages outside `_TRIAGE` a rule matched but the engine guard refused. Present only when there are some. */
+    guarded: z.array(guardedItemSchema).optional()
   })
   .loose()
 
@@ -356,6 +376,13 @@ const summarise = (result: TriageRunResult): string => {
   }
   if (result.forwardMatched) lines.push(`${result.forwardMatched} message(s) matched by a forward.`)
   if (result.held?.length) lines.push(`${result.held.length} message(s) held by a \`hold\` rule and left alone.`)
+  if (result.guarded?.length) {
+    lines.push(
+      '',
+      'Refused by the engine guard outside _TRIAGE (nothing done):',
+      ...result.guarded.map((g) => `- "${g.subject}" <${g.from}> in ${g.folder} [L${g.ruleLine}]: ${g.reason}`)
+    )
+  }
   if (result.forwardAmbiguous?.length) {
     lines.push(
       '',
@@ -437,6 +464,7 @@ const runPass = async (
   const forwardAmbiguous: z.infer<typeof forwardAmbiguitySchema>[] = []
   const holds = rules.some((rule) => rule.actions.some((action) => action.kind === 'hold'))
   const held: z.infer<typeof heldItemSchema>[] = []
+  const guarded: z.infer<typeof guardedItemSchema>[] = []
   let unmatched = 0
   for (const listed of records) {
     let record = listed
@@ -495,6 +523,19 @@ const runPass = async (
       continue
     }
     if (!hasExecutableActions(match.rule.actions)) continue
+    // Outside `_TRIAGE` the engine, not the rule author, keeps the hard limits.
+    const refusal = outsideTriageRefusal(record, match.rule.actions)
+    if (refusal) {
+      guarded.push({
+        subject: record.subject,
+        from: record.from,
+        received: record.received,
+        folder: record.folder as string,
+        ruleLine: match.rule.line,
+        reason: refusal
+      })
+      continue
+    }
     const actions = bindThreadTarget(match.rule.actions, record.thread?.folder)
     const forward = forwardFor(match.rule.groups[match.groupIndex] as AndGroup, record)
     candidates.push({
@@ -580,7 +621,8 @@ const runPass = async (
       ...lookupWarnings
     ],
     ...(forwardOf ? { forwardMatched: items.filter((item) => item.forward).length, forwardAmbiguous } : {}),
-    ...(holds ? { held } : {})
+    ...(holds ? { held } : {}),
+    ...(guarded.length > 0 ? { guarded } : {})
   })
 }
 
@@ -602,20 +644,24 @@ export const handleTriageRun = async (ctx: TriageContext, args: any): Promise<an
 }
 
 /**
- * `_TRIAGE` subfolder leaf names the block's `folder:` predicates name, lower-cased.
- * Empty when no rule constrains the folder, in which case every subfolder is walked.
+ * Full folder paths the block's `folder:` predicates name, lower-cased: a bare
+ * name is a `_TRIAGE` subfolder, a value with a `/` a full path anywhere in the
+ * mailbox. Empty when no rule constrains the folder, in which case every
+ * `_TRIAGE` subfolder is walked and nothing outside it.
  */
 const referencedFolders = (rules: Rule[]): Set<string> => {
-  const names = new Set<string>()
+  const paths = new Set<string>()
   for (const rule of rules)
     for (const group of rule.groups)
       for (const term of group.terms)
-        if (term.kind === 'predicate' && term.key === 'folder' && !term.negated) names.add(term.value.toLowerCase())
-  return names
+        if (term.kind === 'predicate' && term.key === 'folder' && !term.negated)
+          paths.add(resolveFolderTerm(term.value).toLowerCase())
+  return paths
 }
 
 /**
- * Apply the retention policy in the `aged` block across the `_TRIAGE` subfolders.
+ * Apply the retention policy in the `aged` block across the `_TRIAGE` subfolders,
+ * and any folder outside `_TRIAGE` a `folder:` predicate names by full path.
  *
  * Only folders the block actually names are read, and each gets its own window
  * of `limit` messages (oldest first). A single cumulative window across every
@@ -623,6 +669,9 @@ const referencedFolders = (rules: Rule[]): Set<string> => {
  * `101 Do` alone held more mail than the window, none of it subject to any
  * aged rule, so `981 Delete` and `991 Junk` were never reached and the pass
  * reported "more remain" with nothing acted on, forever.
+ *
+ * A folder outside `_TRIAGE` is read the same way, asking Graph for read,
+ * unflagged mail only, and every message from it passes the engine guard.
  */
 export const handleAgedRun = async (ctx: TriageContext, args: any): Promise<any> => {
   try {
@@ -630,13 +679,19 @@ export const handleAgedRun = async (ctx: TriageContext, args: any): Promise<any>
       const records: EmailRecord[] = []
       let truncated = false
       const wanted = referencedFolders(rules)
-      for (const folderPath of childPaths(map, TRIAGE_ROOT)) {
-        const leaf = leafOf(folderPath)
-        if (wanted.size > 0 && !wanted.has(leaf.toLowerCase())) continue
+      const triage = childPaths(map, TRIAGE_ROOT)
+      const sources =
+        wanted.size === 0
+          ? triage
+          : [
+              ...triage.filter((path) => wanted.has(path.toLowerCase())),
+              ...map.paths.filter((path) => wanted.has(path.toLowerCase()) && !triage.includes(path))
+            ]
+      for (const folderPath of sources) {
         const folderId = map.idByPath.get(folderPath.toLowerCase()) as string
-        const messages = await listFolderMessages(ctx, accessToken, folderId, limit)
+        const messages = await listFolderMessages(ctx, accessToken, folderId, limit, !isTriagePath(folderPath))
         if (messages.length >= limit) truncated = true
-        for (const message of messages.slice(0, limit - 1)) records.push(toEmailRecord(message, leaf))
+        for (const message of messages.slice(0, limit - 1)) records.push(toEmailRecord(message, folderPath))
       }
       return { records, truncated }
     })

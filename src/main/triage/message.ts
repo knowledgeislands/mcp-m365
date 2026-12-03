@@ -9,7 +9,7 @@ import type { EmailRecord } from './types.js'
 
 /** `$select` for triage: everything a predicate can test, and nothing else. */
 export const TRIAGE_SELECT_FIELDS =
-  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,body,bodyPreview,importance,isRead,flag,hasAttachments,categories,conversationId'
+  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,body,bodyPreview,importance,isRead,flag,hasAttachments,categories,conversationId,lastModifiedDateTime'
 
 /**
  * `PR_MESSAGE_CLASS`. Graph does not surface it as a first-class property, so it
@@ -43,7 +43,7 @@ const messageClassOf = (message: any): string | undefined => {
   return found?.value ? String(found.value) : undefined
 }
 
-/** Normalise one Graph message. `folder` is the `_TRIAGE` subfolder it was read from — only the aged pass supplies it. */
+/** Normalise one Graph message. `folder` is the full path of the folder it was read from — only the aged pass supplies it. */
 export const toEmailRecord = (message: any, folder?: string): EmailRecord => {
   const record: EmailRecord = {
     subject: String(message?.subject ?? ''),
@@ -55,6 +55,7 @@ export const toEmailRecord = (message: any, folder?: string): EmailRecord => {
   }
 
   if (message?.id) record.id = String(message.id)
+  if (message?.lastModifiedDateTime) record.modified = String(message.lastModifiedDateTime)
   if (message?.importance) record.importance = message.importance
   if (typeof message?.isRead === 'boolean') record.isRead = message.isRead
   const flag = FLAG_STATUS[message?.flag?.flagStatus]

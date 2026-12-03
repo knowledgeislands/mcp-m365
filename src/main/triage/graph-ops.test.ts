@@ -13,6 +13,7 @@ import {
   listConversation,
   listFolderMessages,
   mailboxOwner,
+  READ_UNFLAGGED_FILTER,
   resolveMessageId,
   searchForwards
 } from './graph-ops.js'
@@ -93,6 +94,17 @@ describe('listFolderMessages', () => {
       null,
       expect.objectContaining({ $top: 10, $orderby: 'receivedDateTime asc' })
     )
+  })
+
+  it('asks Graph for read, unflagged mail only when told to, and never otherwise', async () => {
+    mockCall.mockResolvedValue({ value: [] })
+    await listFolderMessages(ctx, TOKEN, 'decide-id', 10, true)
+    expect(mockCall.mock.calls[0]?.[5]).toMatchObject({
+      $orderby: 'receivedDateTime asc',
+      $filter: READ_UNFLAGGED_FILTER
+    })
+    await listFolderMessages(ctx, TOKEN, 'inbox-id', 10)
+    expect(mockCall.mock.calls[1]?.[5]).not.toHaveProperty('$filter')
   })
 
   it('returns an empty list when Graph sends no value array', async () => {

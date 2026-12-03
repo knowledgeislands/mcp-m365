@@ -88,4 +88,5 @@ folder:"282 Finance"  age:7d !status:flagged  -> move:_ARCHIVE/Finance, mark:rea
 folder:"981 Delete"   age:7d !status:flagged  -> delete
 folder:"991 Junk"     age:7d !status:flagged  -> move:"Junk Email"
 folder:"102 Urgent"   status:unflagged        -> move:000 Unknown
+folder:"Projects/Decide" category:"Project/*" idle:14d !status:unread status:unflagged -> move:Projects/Deposit
 ```

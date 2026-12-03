@@ -221,6 +221,24 @@ describe('the aged block', () => {
   it('returns a message to Unknown once its flag is cleared', () => {
     expect(aged({ folder: '102 Urgent', flag: 'unflagged' })).toBe('_TRIAGE/000 Unknown')
   })
+
+  it('moves concluded project mail on from a folder outside _TRIAGE once it has sat unchanged', () => {
+    const concluded = {
+      folder: 'Projects/Decide',
+      categories: ['Project/Alpha'],
+      isRead: true,
+      flag: 'unflagged' as const,
+      received: '2026-06-01T09:00:00Z',
+      modified: '2026-07-20T09:00:00Z'
+    }
+    expect(aged(concluded)).toBe('Projects/Deposit')
+    // Age is the last change, not arrival: a message touched two days ago waits.
+    expect(aged({ ...concluded, modified: '2026-08-04T09:00:00Z' })).toBe('(no match)')
+    expect(aged({ ...concluded, isRead: false })).toBe('(no match)')
+    expect(aged({ ...concluded, categories: ['Other'] })).toBe('(no match)')
+    // A bare `folder:` name is still a _TRIAGE subfolder, so `Decide` alone does not reach it.
+    expect(aged({ ...concluded, folder: '_TRIAGE/Decide' })).toBe('(no match)')
+  })
 })
 
 describe('lint over a whole file', () => {
