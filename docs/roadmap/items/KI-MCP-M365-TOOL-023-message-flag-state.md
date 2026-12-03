@@ -13,7 +13,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-12-03T07:58:09Z
+ki-updated-at: 2026-12-03T09:24:52Z
 ---
 
 # KI-MCP-M365-TOOL-023: Message flag state
@@ -61,7 +61,7 @@ mcp-m365.
 
 ### Delivered
 
-The approved boundary, on branch `ferris/harbour-fixes` (baseline `46a613c`) in commit `6936427`, unpushed, with the release in `818b98c`. Excluded as planned: no tool sets or clears a flag, and Harbour's D12 rule is untouched.
+The approved boundary, on `main` (baseline `46a613c`) in commit `6936427`, landed from branch `ferris/harbour-fixes`, with the release in `818b98c`, released as [v0.11.0](https://github.com/knowledgeislands/mcp-m365/releases/tag/v0.11.0). Excluded as planned: no tool sets or clears a flag, and Harbour's D12 rule is untouched.
 
 ### Change Summary
 
@@ -87,7 +87,7 @@ The goal holds: read, list and search all let a caller tell flagged, complete an
 
 ### Mini recap
 
-Message flag state now comes back from read, list and search. Ready for acceptance; cairn.harbour is told once it is released.
+Message flag state now comes back from read, list and search. Ready for acceptance; it is released in v0.11.0, so cairn.harbour can now be told.
 
 ## Discussion
 

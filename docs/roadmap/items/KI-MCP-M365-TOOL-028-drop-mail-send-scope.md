@@ -13,7 +13,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: 46a613c3452ffb6736fe0d8afc80b0916d6ffa79
 ki-created-at: 2026-12-03T03:08:00Z
-ki-updated-at: 2026-12-03T07:58:09Z
+ki-updated-at: 2026-12-03T09:24:52Z
 ---
 
 # KI-MCP-M365-TOOL-028: Drop Mail.Send scope
@@ -71,7 +71,7 @@ mcp-m365. chezmoi is Kris's side.
 
 ### Delivered
 
-The server half of the boundary, on branch `ferris/harbour-fixes` (baseline `46a613c`) in commit `0480baf`, unpushed, with the changelog in `818b98c`. Not done here, as the brief kept them for Kris: the chezmoi entry's `MCP_M365_SCOPES` (it still lists `Mail.Send`, and the live mcporter entry with it), the fresh sign-in, and any release or `mcporter` restart.
+The server half of the boundary, on `main` (baseline `46a613c`) in commit `0480baf`, landed from branch `ferris/harbour-fixes`, with the changelog in `818b98c`, released as [v0.11.0](https://github.com/knowledgeislands/mcp-m365/releases/tag/v0.11.0). Not done here, as the brief kept them for Kris: the chezmoi entry's `MCP_M365_SCOPES` (it still lists `Mail.Send`, and the live mcporter entry with it), the fresh sign-in, and any release or `mcporter` restart.
 
 ### Change Summary
 

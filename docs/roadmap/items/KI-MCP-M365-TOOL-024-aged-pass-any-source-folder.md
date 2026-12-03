@@ -13,7 +13,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T02:04:00Z
-ki-updated-at: 2026-12-03T07:58:09Z
+ki-updated-at: 2026-12-03T09:24:52Z
 ---
 
 # KI-MCP-M365-TOOL-024: Aged pass, any folder
@@ -70,7 +70,7 @@ mcp-m365.
 
 ### Delivered
 
-The approved boundary, ACTION-DONE included, on branch `ferris/harbour-fixes` (baseline `46a613c`) in commit `e96d0cc`, unpushed, with the release in `818b98c`. Excluded as planned: Harbour's D12 rule file and H40, the per-folder archive rules, any read-time record of the engine's own, and the inbound pass's Inbox scope.
+The approved boundary, ACTION-DONE included, on `main` (baseline `46a613c`) in commit `e96d0cc`, landed from branch `ferris/harbour-fixes`, with the release in `818b98c`, released as [v0.11.0](https://github.com/knowledgeislands/mcp-m365/releases/tag/v0.11.0). Excluded as planned: Harbour's D12 rule file and H40, the per-folder archive rules, any read-time record of the engine's own, and the inbound pass's Inbox scope.
 
 H40 and ACTION-DONE can now be written as one aged rule each, for example:
 
@@ -97,9 +97,11 @@ folder:"D12/04 Decide" category:"HNR/*" idle:14d !status:unread status:unflagged
 
 In the worktree at the branch head, under `mise exec --`: `bunx biome check .` no errors (the one warning and one info, a schema-version note and a non-null assertion in `availability.test.ts`, are on `main` already); `bunx tsc -p tsconfig.json --noEmit` clean; `bunx knip` clean apart from `main`'s configuration hints; `bunx syncpack format --check` and `syncpack lint` clean; `bunx rumdl check .` clean; `bun run test:coverage` 1607 tests passed at 100% statements, branches, functions and lines; `bun run ki:test:smoke` built and passed with 49 tools. The installed `ki` CLI was not run, so `ki repo audit` is for the lander. No live Graph call was made.
 
+After the release, Wicket's H40 report-mode run at about 08:56 UTC on 3 December 2026 confirmed that Graph accepts the filter on `D12/04 Decide` and `D12/04 Decide/5G-EMERGE`, returning messages for both with no error and moving nothing, as recorded in Harbour's `d12/h40-report-hnr-2026-12-03.md`.
+
 ### Outstanding concerns
 
-- The Graph filter `isRead eq true and flag/flagStatus ne 'flagged'`, led by the `receivedDateTime` bound for `$orderby`, follows Microsoft's documented filter forms but has not been run against a live mailbox. If Graph refused it, the aged pass would fail for that folder with an error and move nothing, which fails safe; the per-message guard does not depend on it.
+- The Graph filter `isRead eq true and flag/flagStatus ne 'flagged'`, led by the `receivedDateTime` bound for `$orderby`, follows Microsoft's documented filter forms, and was not run against a live mailbox before the release; Wicket's H40 run, under Verification, has since confirmed it live. If Graph refused it, the aged pass would fail for that folder with an error and move nothing, which fails safe; the per-message guard does not depend on it.
 - `lastModifiedDateTime` can be reset by Outlook clients for reasons a user would not call a change, so `idle:` can only ever wait too long, never act too early.
 - A folder outside `_TRIAGE` at the mailbox's top level, with no `/` in its path, cannot be named, since a bare name means a `_TRIAGE` subfolder. D12's folders are nested, so H40 is unaffected.
 - A folder whose own display name contains `/` cannot be named either, as with every path-based tool here.
@@ -110,7 +112,7 @@ The goal holds: an aged rule can name `D12/04 Decide`, test how long mail has sa
 
 ### Mini recap
 
-The aged pass now reaches any folder by full path, with `idle:` and category prefixes, behind an engine guard that only moves read, unflagged mail. Ready for acceptance; Wicket's first report-mode run of H40 after release is the live check of the Graph filter. Learning route to propose: if Harbour wants a true read time, a first-seen-read record in the tracking cache is its own record.
+The aged pass now reaches any folder by full path, with `idle:` and category prefixes, behind an engine guard that only moves read, unflagged mail. Ready for acceptance; Wicket's first report-mode run of H40 after release confirmed the Graph filter live. Learning route to propose: if Harbour wants a true read time, a first-seen-read record in the tracking cache is its own record.
 
 ## Discussion
 
