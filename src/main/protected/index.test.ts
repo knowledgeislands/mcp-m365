@@ -14,6 +14,7 @@ import {
   findHits,
   guardWrite,
   handleListProtected,
+  LOOKUP_CONCURRENCY,
   PROTECTED_LIST_INVALID,
   PROTECTED_REFUSED,
   readProtectedFile,
@@ -326,6 +327,23 @@ describe('findHits and refusedResult', () => {
     expect(mockCall).toHaveBeenCalledWith(GRAPH_API_ENDPOINT, TOKEN, 'GET', 'me/messages/m-plain', null, {
       $select: 'id,parentFolderId,categories'
     })
+  })
+
+  it("reads messages at most LOOKUP_CONCURRENCY (4, Graph's per-mailbox limit) at a time", async () => {
+    expect(LOOKUP_CONCURRENCY).toBe(4)
+    let inFlight = 0
+    let peak = 0
+    mockCall.mockImplementation(async () => {
+      inFlight++
+      peak = Math.max(peak, inFlight)
+      await new Promise((resolve) => setImmediate(resolve))
+      inFlight--
+      return { parentFolderId: 'plain' }
+    })
+    const ids = Array.from({ length: 10 }, (_, i) => `m-${i}`)
+    expect(await findHits(ctxFor(null), TOKEN, await enforced(), { messageIds: ids })).toEqual([])
+    expect(mockCall).toHaveBeenCalledTimes(10)
+    expect(peak).toBe(4)
   })
 
   it('finds nothing for an empty target set', async () => {

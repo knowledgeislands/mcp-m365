@@ -273,7 +273,8 @@ interface Hit {
   entry: ResolvedEntry
 }
 
-const LOOKUP_CONCURRENCY = 5
+/** Parallel message lookups: Graph allows 4 concurrent requests per mailbox, and one more is throttled. */
+export const LOOKUP_CONCURRENCY = 4
 
 const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> => {
   const out: R[] = new Array(items.length)

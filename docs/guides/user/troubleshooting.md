@@ -66,6 +66,8 @@ If you would rather move the server, remember the port appears in three places t
 
 **A change to `.env.development` has no effect under your MCP client.** The `.env.${NODE_ENV}` file is loaded only when `NODE_ENV` is set, and MCP clients generally do not set it. Put the variable in the client's `env` block, or in `.env.local`, which is loaded in every mode.
 
+**`API call failed with status 429` or `503`.** Microsoft Graph is throttling the mailbox. Every Graph call already waits out the `Retry-After` Graph sends, up to 30 seconds, and tries again up to three times, so this error means the throttling lasted longer than that. The throttled request itself changed nothing, though a tool that makes several changes may have made some before it. Wait a minute, then run it again; a routing pass picks up where it stopped. The protected-list check reads at most four messages at once, which is Graph's limit per mailbox.
+
 **`NOT_A_SEARCH_FOLDER` from `m365_email_search_folder_delete`.** The id names an ordinary mail folder, or something else that is not a search folder, and the tool deletes only search folders. Nothing was deleted. Check the id against `m365_email_search_folders_list`; to delete a mail folder, use `m365_email_folder_delete`.
 
 **`m365_email_search_folder_create` says a folder of that name already exists.** A folder of any kind with the same name, compared without case, already sits under that parent, and nothing was created. Use the existing one, or delete it first if it is a search folder you mean to replace.

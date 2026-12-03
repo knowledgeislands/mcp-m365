@@ -3,7 +3,14 @@ import https from 'node:https'
 import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GRAPH_API_ENDPOINT } from '../../config/index.js'
-import { assertGraphUrl, callGraphAPI, callGraphAPIDownload, callGraphAPIPaginated } from './index.js'
+import {
+  assertGraphUrl,
+  callGraphAPI,
+  callGraphAPIDownload,
+  callGraphAPIPaginated,
+  MAX_THROTTLE_RETRIES,
+  parseRetryAfter
+} from './index.js'
 
 vi.mock('node:https', () => ({
   default: { request: vi.fn() }
@@ -250,6 +257,114 @@ describe('callGraphAPI', () => {
       callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages/m1/attachments', null, {}, { maxResponseBytes: 10 })
     ).rejects.toThrow('response byte limit')
     expect(response.destroy).toHaveBeenCalledOnce()
+  })
+})
+
+describe('parseRetryAfter', () => {
+  const now = Date.parse('2026-12-03T00:00:00Z')
+
+  it('reads delta-seconds as milliseconds', () => {
+    expect(parseRetryAfter('7', now)).toBe(7000)
+    expect(parseRetryAfter(' 0 ', now)).toBe(0)
+  })
+
+  it('reads an HTTP date as the time left until it, never below zero', () => {
+    expect(parseRetryAfter('Thu, 03 Dec 2026 00:00:05 GMT', now)).toBe(5000)
+    expect(parseRetryAfter('Wed, 02 Dec 2026 23:59:00 GMT', now)).toBe(0)
+  })
+
+  it('returns null for a missing or unreadable header', () => {
+    expect(parseRetryAfter(undefined, now)).toBeNull()
+    expect(parseRetryAfter('soon', now)).toBeNull()
+    expect(parseRetryAfter('-3', now)).toBeNull()
+  })
+
+  it('defaults to the current time', () => {
+    expect(parseRetryAfter(new Date(Date.now() + 60_000).toUTCString())).toBeGreaterThan(50_000)
+  })
+})
+
+describe('callGraphAPI throttling (429 and 503)', () => {
+  let waits: number[]
+
+  beforeEach(() => {
+    ;(https.request as unknown as Mock).mockReset()
+    waits = []
+    // Record each wait and run it at once, so the tests never sleep.
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms: number) => {
+      waits.push(ms)
+      fn()
+      return 0
+    }) as unknown as typeof setTimeout)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('waits out Retry-After on a 429 and resolves with the retry', async () => {
+    mockHttpsOnce({ statusCode: 429, body: 'slow down', headers: { 'retry-after': '2' } })
+    mockHttpsOnce({ statusCode: 200, body: JSON.stringify({ ok: true }) })
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages/m1')).resolves.toEqual({ ok: true })
+    expect(waits).toEqual([2000])
+    expect(https.request).toHaveBeenCalledTimes(2)
+  })
+
+  it('backs off 1s then 2s on a 503 with no Retry-After', async () => {
+    mockHttpsOnce({ statusCode: 503, body: '' })
+    mockHttpsOnce({ statusCode: 503, body: '' })
+    mockHttpsOnce({ statusCode: 200, body: '{}' })
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).resolves.toEqual({})
+    expect(waits).toEqual([1000, 2000])
+  })
+
+  it('sends a write body again on each retry', async () => {
+    const first = mockHttpsOnce({ statusCode: 429, body: '', headers: { 'retry-after': '1' } })
+    const second = mockHttpsOnce({ statusCode: 201, body: '{"id":"m2"}' })
+    await expect(
+      callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'POST', 'me/messages/m1/move', { destinationId: 'f1' })
+    ).resolves.toEqual({ id: 'm2' })
+    expect(first.reqWritten).toEqual(['{"destinationId":"f1"}'])
+    expect(second.reqWritten).toEqual(['{"destinationId":"f1"}'])
+  })
+
+  it('gives up after MAX_THROTTLE_RETRIES retries with the throttle error', async () => {
+    for (let i = 0; i <= MAX_THROTTLE_RETRIES; i++) {
+      mockHttpsOnce({ statusCode: 429, body: 'throttled', headers: { 'retry-after': '0' } })
+    }
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).rejects.toThrow(
+      'API call failed with status 429: throttled'
+    )
+    expect(https.request).toHaveBeenCalledTimes(MAX_THROTTLE_RETRIES + 1)
+    expect(waits).toEqual([0, 0, 0])
+  })
+
+  it('fails at once, without waiting, when Retry-After is longer than the cap', async () => {
+    mockHttpsOnce({ statusCode: 429, body: '', headers: { 'retry-after': '120' } })
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).rejects.toThrow(/status 429/)
+    expect(https.request).toHaveBeenCalledTimes(1)
+    expect(waits).toEqual([])
+  })
+
+  it('keeps a redacted attachment call redacted when it gives up', async () => {
+    mockHttpsOnce({ statusCode: 503, body: 'secret', headers: { 'retry-after': '99' } })
+    await expect(
+      callGraphAPI(
+        GRAPH_API_ENDPOINT,
+        'tok',
+        'GET',
+        'me/messages/m1/attachments/a1',
+        null,
+        {},
+        { redactErrorBody: true }
+      )
+    ).rejects.toThrow(/^API call failed with status 503$/)
+  })
+
+  it('does not retry other failures', async () => {
+    mockHttpsOnce({ statusCode: 500, body: 'boom' })
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).rejects.toThrow(/500/)
+    expect(https.request).toHaveBeenCalledTimes(1)
+    expect(waits).toEqual([])
   })
 })
 

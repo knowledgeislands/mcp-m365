@@ -100,7 +100,65 @@ export const callGraphAPI = async <T = GraphResponse>(
     finalUrl = `${graphApiEndpoint}${encodedPath}${queryString}`
   }
 
-  return new Promise<T>((resolve, reject) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce<T>(finalUrl, accessToken, method, data, callOptions)
+    } catch (error) {
+      const waitMs = error instanceof GraphThrottledError ? throttleWaitMs(error, attempt) : null
+      if (waitMs === null) throw error
+      await sleep(waitMs)
+    }
+  }
+}
+
+/** Retries after a 429 or 503 before the call gives up. Graph allows 4 concurrent requests per mailbox. */
+export const MAX_THROTTLE_RETRIES = 3
+/** The longest `Retry-After` the client waits out; a longer one fails the call at once rather than stall the tool. */
+export const MAX_RETRY_AFTER_MS = 30_000
+/** The wait before the first retry when Graph gives no `Retry-After`, doubling on each retry after it. */
+const DEFAULT_RETRY_MS = 1_000
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** A 429 or 503 from Graph, carrying the response's `Retry-After` header and the error the call would otherwise reject with. */
+class GraphThrottledError extends Error {
+  constructor(
+    message: string,
+    readonly retryAfter: string | undefined
+  ) {
+    super(message)
+  }
+}
+
+/**
+ * Milliseconds to wait from a `Retry-After` header, given as delta-seconds or an
+ * HTTP date. `null` when it is absent or unreadable.
+ */
+export const parseRetryAfter = (value: string | undefined, now: number = Date.now()): number | null => {
+  if (value === undefined) return null
+  const trimmed = value.trim()
+  if (/^\d+$/.test(trimmed)) return Number(trimmed) * 1000
+  // An HTTP date names its day and month; anything else, such as "-3", is unreadable.
+  const at = /[a-z]/i.test(trimmed) ? Date.parse(trimmed) : Number.NaN
+  return Number.isNaN(at) ? null : Math.max(0, at - now)
+}
+
+/** How long to wait before retrying a throttled call, or `null` to give up and reject with the throttle error. */
+const throttleWaitMs = (error: GraphThrottledError, attempt: number): number | null => {
+  if (attempt >= MAX_THROTTLE_RETRIES) return null
+  const asked = parseRetryAfter(error.retryAfter)
+  const waitMs = asked ?? DEFAULT_RETRY_MS * 2 ** attempt
+  return waitMs > MAX_RETRY_AFTER_MS ? null : waitMs
+}
+
+const requestOnce = <T>(
+  finalUrl: string,
+  accessToken: string,
+  method: string,
+  data: unknown,
+  callOptions: GraphCallOptions
+): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
     const options: https.RequestOptions = {
       method: method,
       headers: {
@@ -154,9 +212,12 @@ export const callGraphAPI = async <T = GraphResponse>(
         } else if (status === 401) {
           reject(new Error('UNAUTHORIZED'))
         } else {
-          reject(
-            new Error(`API call failed with status ${status}${callOptions.redactErrorBody ? '' : `: ${responseData}`}`)
-          )
+          const message = `API call failed with status ${status}${callOptions.redactErrorBody ? '' : `: ${responseData}`}`
+          if (status === 429 || status === 503) {
+            reject(new GraphThrottledError(message, res.headers['retry-after']))
+          } else {
+            reject(new Error(message))
+          }
         }
       })
     })
@@ -171,7 +232,6 @@ export const callGraphAPI = async <T = GraphResponse>(
 
     req.end()
   })
-}
 
 export const callGraphAPIPaginated = async <T = GraphValue>(
   graphApiEndpoint: string,
