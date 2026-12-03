@@ -10,7 +10,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T03:08:00Z
-ki-updated-at: 2026-12-03T03:08:00Z
+ki-updated-at: 2026-12-03T04:00:00Z
 ---
 
 # KI-MCP-M365-TOOL-028: Drop Mail.Send scope
@@ -40,7 +40,7 @@ Holding the scope only widens what a token can do. This is the last part of SEND
 
 ## Discussion
 
-This open question moved here from ki.tools' Kris's open gates on the tools (13) when ki.tools was regrouped for delivery on 3 December 2026. It waits on this record until the work is picked up, and it is the owner's to answer.
+This open question moved here from ki.tools' Kris's open gates on the tools (13) when ki.tools was regrouped for delivery on 3 December 2026. It waits on this record until the work is picked up.
 
 **MAIL-SEND-SCOPE: drop `Mail.Send` from mcporter's m365 scopes?**
 
@@ -51,3 +51,5 @@ This open question moved here from ki.tools' Kris's open gates on the tools (13)
   - b) Keep it.
 
 Benefit: low · Cascade: contained · Confidence: high · Waits on: none
+
+**Decided overnight, 3 December 2026, under Kris's overnight grant:** a, high confidence: nothing uses the scope, and holding it only widens what a token can do. The server's default list changes in this record's run. The chezmoi line is pushed and applied only on Kris's word, which the grant does not reach, so it is part of CHEZMOI-NIGHT in ki.tools' Kris's open gates on the tools (13), with the other overnight chezmoi changes.
