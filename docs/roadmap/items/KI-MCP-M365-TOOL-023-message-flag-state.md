@@ -2,15 +2,18 @@
 ki-id: KI-MCP-M365-TOOL-023
 ki-area: TOOL
 title: Message flag state
+ki-kind: deliver
+ki-project: m365-routing
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-horizon: now
+ki-status: in-progress
 ki-blocks: []
 ki-blocked-by: []
-ki-baseline-ref: null
+ki-baseline-ref: be681d4e8f298991122bc9f662bd9305e3569416
 ki-created-at: 2026-11-28T01:56:00Z
-ki-updated-at: 2026-12-03T01:12:00Z
+ki-updated-at: 2026-12-03T07:19:08Z
 ---
 
 # KI-MCP-M365-TOOL-023: Message flag state

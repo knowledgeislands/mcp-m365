@@ -2,6 +2,7 @@
 ki-id: KI-MCP-M365-TOOL-021
 ki-area: TOOL
 title: Conversation ids, large attachments
+ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
@@ -10,7 +11,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-11-26T02:55:00Z
-ki-updated-at: 2026-11-26T02:55:00Z
+ki-updated-at: 2026-12-03T07:19:08Z
 ---
 
 # KI-MCP-M365-TOOL-021: Conversation ids, large attachments

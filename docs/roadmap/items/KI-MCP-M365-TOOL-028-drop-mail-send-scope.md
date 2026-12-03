@@ -2,6 +2,7 @@
 ki-id: KI-MCP-M365-TOOL-028
 ki-area: TOOL
 title: Drop Mail.Send scope
+ki-project: m365-routing
 ki-priority: low
 ki-size: s
 ki-assignee: work/ki.tools
@@ -10,7 +11,7 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T03:08:00Z
-ki-updated-at: 2026-12-03T04:00:00Z
+ki-updated-at: 2026-12-03T07:19:08Z
 ---
 
 # KI-MCP-M365-TOOL-028: Drop Mail.Send scope
