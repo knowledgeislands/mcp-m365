@@ -2,18 +2,15 @@
 ki-id: KI-MCP-M365-TOOL-027
 ki-area: TOOL
 title: Search folder list sources
-ki-kind: deliver
-ki-purpose: correctness
 ki-priority: medium
-ki-size: xs
+ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: next
 ki-status: triage
 ki-blocks: []
 ki-blocked-by: []
-ki-baseline-ref: 488e709a3d5009b4292df464725e18963856e5ca
+ki-baseline-ref: null
 ki-created-at: 2026-12-03T00:42:00Z
-ki-updated-at: 2026-12-03T01:12:00Z
+ki-updated-at: 2026-12-03T01:14:00Z
 ---
 
 # KI-MCP-M365-TOOL-027: Search folder list sources
@@ -32,3 +29,7 @@ The list collects folders through `childFolders` endpoints read unselected (`src
 
 - **In:** the list's source and nested-folder values, read so Graph returns them, with a value Graph omits shown as unknown; tests at 100% coverage; the changelog.
 - **Out:** create and delete, which behave correctly live; a release or `mcporter` restart.
+
+## Discussion
+
+Reported by Wicket from its live test. Whether to read each search folder by id or select the derived properties on the collection is for planning, once a live read shows which Graph honours. Captured as triage for Kris to adopt or cancel.
