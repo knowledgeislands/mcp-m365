@@ -102,12 +102,49 @@ export const callGraphAPI = async <T = GraphResponse>(
 
   for (let attempt = 0; ; attempt++) {
     try {
-      return await requestOnce<T>(finalUrl, accessToken, method, data, callOptions)
+      return await withMailboxSlot(graphApiEndpoint, () =>
+        requestOnce<T>(finalUrl, accessToken, method, data, callOptions)
+      )
     } catch (error) {
       const waitMs = error instanceof GraphThrottledError ? throttleWaitMs(error, attempt) : null
       if (waitMs === null) throw error
       await sleep(waitMs)
     }
+  }
+}
+
+/** Graph allows 4 concurrent requests per mailbox; a fifth is throttled. */
+export const MAX_MAILBOX_CONCURRENCY = 4
+
+/** Requests in flight per mailbox, and the callers waiting for a slot, in arrival order. */
+const mailboxes = new Map<string, { active: number; waiting: Array<() => void> }>()
+
+/**
+ * Runs one Graph request inside the mailbox's shared slots, so that however many
+ * operations run at once (a protected-list lookup beside a folder walk, say) the
+ * mailbox sees at most `MAX_MAILBOX_CONCURRENCY` requests. A server holds one
+ * mailbox, so the endpoint names it. The slot is held for the request alone,
+ * never through a throttle wait, so a waiting retry does not block other calls.
+ */
+const withMailboxSlot = async <T>(mailbox: string, run: () => Promise<T>): Promise<T> => {
+  let state = mailboxes.get(mailbox)
+  if (!state) {
+    state = { active: 0, waiting: [] }
+    mailboxes.set(mailbox, state)
+  }
+  const slots = state
+  if (slots.active >= MAX_MAILBOX_CONCURRENCY) {
+    // The releasing request hands its slot straight to the next waiter.
+    await new Promise<void>((resolve) => slots.waiting.push(resolve))
+  } else {
+    slots.active++
+  }
+  try {
+    return await run()
+  } finally {
+    const next = slots.waiting.shift()
+    if (next) next()
+    else slots.active--
   }
 }
 

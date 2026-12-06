@@ -273,7 +273,7 @@ interface Hit {
   entry: ResolvedEntry
 }
 
-/** Parallel message lookups: Graph allows 4 concurrent requests per mailbox, and one more is throttled. */
+/** Parallel message lookups: Graph allows 4 concurrent requests per mailbox, and one more is throttled. The Graph client also caps the mailbox at 4 across all callers. */
 export const LOOKUP_CONCURRENCY = 4
 
 const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> => {

@@ -8,6 +8,7 @@ import {
   callGraphAPI,
   callGraphAPIDownload,
   callGraphAPIPaginated,
+  MAX_MAILBOX_CONCURRENCY,
   MAX_THROTTLE_RETRIES,
   parseRetryAfter
 } from './index.js'
@@ -365,6 +366,86 @@ describe('callGraphAPI throttling (429 and 503)', () => {
     await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).rejects.toThrow(/500/)
     expect(https.request).toHaveBeenCalledTimes(1)
     expect(waits).toEqual([])
+  })
+})
+
+describe('the shared per-mailbox request limit', () => {
+  let inFlight: number
+  let peak: number
+
+  beforeEach(() => {
+    ;(https.request as unknown as Mock).mockReset()
+    inFlight = 0
+    peak = 0
+    // Each request stays in flight for a few ticks, so overlapping callers are visible.
+    ;(https.request as unknown as Mock).mockImplementation(
+      (_url: string, _options: object, callback: (r: unknown) => void) => {
+        const res = new EventEmitter() as EventEmitter & { statusCode: number; headers: object }
+        res.statusCode = 200
+        res.headers = {}
+        const req = new EventEmitter() as EventEmitter & { write: () => void; end: () => void }
+        req.write = () => undefined
+        req.end = () => {
+          inFlight++
+          peak = Math.max(peak, inFlight)
+          callback(res)
+          setImmediate(() =>
+            setImmediate(() => {
+              inFlight--
+              res.emit('data', '{}')
+              res.emit('end')
+            })
+          )
+        }
+        return req
+      }
+    )
+  })
+
+  it('names Graph limit of 4', () => {
+    expect(MAX_MAILBOX_CONCURRENCY).toBe(4)
+  })
+
+  it('keeps one operation to 4 requests at once', async () => {
+    await Promise.all(
+      Array.from({ length: 12 }, (_, i) => callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', `me/messages/m${i}`))
+    )
+    expect(https.request).toHaveBeenCalledTimes(12)
+    expect(peak).toBe(4)
+  })
+
+  it('keeps two operations running together to 4 between them', async () => {
+    const operation = (tag: string) =>
+      Promise.all(Array.from({ length: 8 }, (_, i) => callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', `me/${tag}/${i}`)))
+    await Promise.all([operation('messages'), operation('mailFolders')])
+    expect(https.request).toHaveBeenCalledTimes(16)
+    expect(peak).toBe(4)
+  })
+
+  it('frees the slot when a request fails', async () => {
+    ;(https.request as unknown as Mock).mockReset()
+    for (let i = 0; i < 5; i++) mockHttpsOnce({ statusCode: 500, body: 'x' })
+    const failures = await Promise.allSettled(
+      Array.from({ length: 5 }, () => callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages'))
+    )
+    expect(failures.every((f) => f.status === 'rejected')).toBe(true)
+    mockHttpsOnce({ statusCode: 200, body: '{"ok":true}' })
+    await expect(callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')).resolves.toEqual({ ok: true })
+  })
+
+  it('does not hold a slot through a throttle wait', async () => {
+    ;(https.request as unknown as Mock).mockReset()
+    const waits: number[] = []
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms: number) => {
+      waits.push(ms)
+      fn()
+      return 0
+    }) as unknown as typeof setTimeout)
+    for (let i = 0; i < 4; i++) mockHttpsOnce({ statusCode: 429, body: '', headers: { 'retry-after': '1' } })
+    for (let i = 0; i < 4; i++) mockHttpsOnce({ statusCode: 200, body: '{}' })
+    await Promise.all(Array.from({ length: 4 }, () => callGraphAPI(GRAPH_API_ENDPOINT, 'tok', 'GET', 'me/messages')))
+    expect(waits).toEqual([1000, 1000, 1000, 1000])
+    vi.restoreAllMocks()
   })
 })
 

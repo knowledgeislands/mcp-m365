@@ -23,7 +23,7 @@ const lookupWellKnown = (name: string): string | undefined =>
 
 export const FOLDER_SELECT_FIELDS = 'id,displayName,parentFolderId,childFolderCount,totalItemCount,unreadItemCount'
 
-const CHILD_FETCH_CONCURRENCY = 5
+const CHILD_FETCH_CONCURRENCY = 4
 
 export const resolveFolderPath = async (
   graphApiEndpoint: string,
