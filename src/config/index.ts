@@ -58,8 +58,10 @@ export const SERVER_VERSION = '0.11.0'
  *
  * `offline_access` is required to receive a refresh_token.
  *
- * `Mail.Send` is deliberately absent: the server is draft-only, so a token it
- * holds must not be able to send mail.
+ * `Mail.Send` is deliberately absent from this list, but a token may still
+ * carry it through the app's existing consent. The server exposes no send tool.
+ * Any send tool would be new work at the destructive access level, needing its
+ * own record and Kris's word.
  *
  * Override at runtime via `MCP_M365_SCOPES` (space-separated).
  */

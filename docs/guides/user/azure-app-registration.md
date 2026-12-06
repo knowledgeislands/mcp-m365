@@ -54,7 +54,7 @@ What each one buys:
 | `Files.Read` | Lists, searches, and downloads OneDrive items. |
 | `Files.ReadWrite` | Uploads, creates folders, creates sharing links, and deletes items. |
 
-The server does not ask for `Mail.Send`. It is draft-only and sends nothing, so a token it holds cannot send mail either. A registration made for an earlier version may still list `Mail.Send`; remove it there, and sign in again so the new token is consented without it.
+The server does not ask for `Mail.Send`, and it exposes no send tool: it is draft-only. A token may still carry `Mail.Send` through the app's existing consent, because Microsoft keeps an earlier consent on a new sign-in. Any send tool would be new work at the destructive access level, needing its own record and Kris's word.
 
 You can grant fewer than this. The consequence is not a smaller tool list — the server registers tools according to `MCP_M365_ACCESS_LEVEL`, not according to what you consented to — but a tool that exists, is offered to the client, and fails at call time with a Graph authorisation error. If you want a smaller surface, the tool to reach for is the access level in [Configure the server](configuration.md), not a shorter permission list. If you do want a shorter list anyway, set `MCP_M365_SCOPES` to match it exactly: the scopes requested at consent time and at refresh time come from the same list, and a mismatch between what you consented to and what the server asks for produces silent failures on individual APIs rather than an obvious error.
 
