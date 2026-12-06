@@ -12,9 +12,11 @@ import { z } from 'zod'
 import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { errorText } from '../../utils/results.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
+import { flagOf } from './flag.js'
 import { resolveFolderPath } from './folder-utils.js'
 
-export const DELTA_SELECT_FIELDS = 'id,subject,from,receivedDateTime,parentFolderId,categories,isRead,conversationId'
+export const DELTA_SELECT_FIELDS =
+  'id,subject,from,receivedDateTime,parentFolderId,categories,isRead,conversationId,flag'
 
 export const deltaResultSchema = z.object({
   changes: z.array(
@@ -28,7 +30,14 @@ export const deltaResultSchema = z.object({
       parentFolderId: z.string().optional(),
       categories: z.array(z.string()).optional(),
       isRead: z.boolean().optional(),
-      conversationId: z.string().optional()
+      conversationId: z.string().optional(),
+      flag: z
+        .object({
+          flagStatus: z.string(),
+          dueDateTime: z.object({ dateTime: z.string(), timeZone: z.string().optional() }).optional(),
+          completedDateTime: z.object({ dateTime: z.string(), timeZone: z.string().optional() }).optional()
+        })
+        .optional()
     })
   ),
   nextLink: z.string().optional(),
@@ -48,7 +57,8 @@ const change = (m: any) =>
         parentFolderId: String(m.parentFolderId ?? ''),
         categories: Array.isArray(m.categories) ? m.categories.map(String) : [],
         isRead: m.isRead === true,
-        conversationId: String(m.conversationId ?? '')
+        conversationId: String(m.conversationId ?? ''),
+        ...(flagOf(m) ? { flag: flagOf(m) } : {})
       }
 
 /** `m365_email_messages_delta`. */

@@ -129,6 +129,22 @@ describe('handleReadEmail', () => {
     expect(r.content[0].text).toContain('Importance: normal')
   })
 
+  it('shows the flag due and completed times where set', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockCallGraphAPI.mockResolvedValue({
+      ...baseEmail,
+      flag: {
+        flagStatus: 'complete',
+        dueDateTime: { dateTime: '2026-12-10T09:00:00.0000000', timeZone: 'UTC' },
+        completedDateTime: { dateTime: '2026-12-05T09:00:00.0000000', timeZone: 'UTC' }
+      }
+    })
+    const r = await handleReadEmail(ctx, { id: 'm1' })
+    expect(r.content[0].text).toContain(
+      'Flag: complete\nFlag due: 2026-12-10T09:00:00.0000000\nFlag completed: 2026-12-05T09:00:00.0000000\nHas Attachments'
+    )
+  })
+
   it('shows the follow-up flag status, and no flag line when Graph sent none', async () => {
     mockEnsureAuthenticated.mockResolvedValue('tok')
     mockCallGraphAPI.mockResolvedValue({ ...baseEmail, flag: { flagStatus: 'complete' } })

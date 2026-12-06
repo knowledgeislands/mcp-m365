@@ -1,5 +1,5 @@
 import { EMAIL_DETAIL_FIELDS, EMAIL_SELECT_FIELDS } from '../../config/index.js'
-import { emailItemSchema, flagMarker, flagStatusOf } from './flag.js'
+import { emailItemSchema, flagMarker, flagOf, flagStatusOf, flagTimeOf } from './flag.js'
 import { emailListResultSchema } from './list.js'
 import { emailSearchResultSchema } from './search.js'
 
@@ -32,5 +32,24 @@ describe('message flag state', () => {
     expect(emailItemSchema.safeParse({ flag: { flagStatus: 3 } }).success).toBe(false)
     expect(emailListResultSchema.parse({ type: 'email-list', success: true, items: [item] }).items).toEqual([item])
     expect(emailSearchResultSchema.parse({ type: 'email-search', success: true, items: [item] }).items).toEqual([item])
+  })
+})
+
+describe('flag times', () => {
+  const due = { dateTime: '2026-12-10T09:00:00.0000000', timeZone: 'UTC' }
+  it('reads due and completed times only where set', () => {
+    expect(flagTimeOf({ flag: { dueDateTime: due } }, 'dueDateTime')).toBe(due.dateTime)
+    expect(flagTimeOf({ flag: { dueDateTime: due } }, 'completedDateTime')).toBeUndefined()
+    expect(flagTimeOf({ flag: { dueDateTime: { dateTime: '' } } }, 'dueDateTime')).toBeUndefined()
+    expect(flagTimeOf(null, 'dueDateTime')).toBeUndefined()
+  })
+
+  it('builds the flag with status and any times, and nothing without a status', () => {
+    expect(flagOf({ flag: { flagStatus: 'flagged', dueDateTime: due } })).toEqual({
+      flagStatus: 'flagged',
+      dueDateTime: due
+    })
+    expect(flagOf({ flag: { flagStatus: 'notFlagged' } })).toEqual({ flagStatus: 'notFlagged' })
+    expect(flagOf({ flag: {} })).toBeUndefined()
   })
 })

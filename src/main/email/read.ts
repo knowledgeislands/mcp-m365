@@ -9,7 +9,7 @@ import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { processHtmlEmail } from '../../utils/html-sanitizer.js'
 import { errorText } from '../../utils/results.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
-import { flagStatusOf } from './flag.js'
+import { flagStatusOf, flagTimeOf } from './flag.js'
 
 export const handleReadEmail = async (ctx: GraphContext, args: any): Promise<any> => {
   const emailId = args.id
@@ -83,7 +83,7 @@ To: ${to}
 ${cc !== 'None' ? `CC: ${cc}\n` : ''}${bcc !== 'None' ? `BCC: ${bcc}\n` : ''}Subject: ${email.subject}
 Date: ${date}
 Importance: ${email.importance || 'normal'}
-${flagStatus ? `Flag: ${flagStatus}\n` : ''}Has Attachments: ${email.hasAttachments ? 'Yes' : 'No'}
+${flagStatus ? `Flag: ${flagStatus}\n` : ''}${flagTimeOf(email, 'dueDateTime') ? `Flag due: ${flagTimeOf(email, 'dueDateTime')}\n` : ''}${flagTimeOf(email, 'completedDateTime') ? `Flag completed: ${flagTimeOf(email, 'completedDateTime')}\n` : ''}Has Attachments: ${email.hasAttachments ? 'Yes' : 'No'}
 ${bodyNote}
 ${body}`
 

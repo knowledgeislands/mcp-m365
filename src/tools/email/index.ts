@@ -219,7 +219,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_message_get',
     {
       description:
-        'Reads the content of a specific email. HTML emails are securely sanitized to extract only visible text, preventing prompt injection attacks via hidden content. Shows the follow-up flag status (flagged, complete or notFlagged).',
+        'Reads the content of a specific email. HTML emails are securely sanitized to extract only visible text, preventing prompt injection attacks via hidden content. Shows the follow-up flag status (flagged, complete or notFlagged) and its due and completed times where set.',
       inputSchema: z
         .object({
           id: graphIdSchema.describe('ID of the email to read'),
@@ -273,7 +273,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_delta',
     {
       description:
-        'Reads mail changes in one folder since a checkpoint, headers only (no body or preview). Call without deltaLink to start; pass back nextLink to page, and save deltaLink as the checkpoint for the next call.',
+        'Reads mail changes in one folder since a checkpoint, headers only (no body or preview), each change carrying its follow-up flag (flagStatus, with dueDateTime and completedDateTime where set). Call without deltaLink to start; pass back nextLink to page, and save deltaLink as the checkpoint for the next call.',
       inputSchema: z
         .object({
           folder: z
@@ -294,7 +294,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_list',
     {
       description:
-        "Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged.",
+        "Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set.",
       inputSchema: z
         .object({
           folder: z
@@ -331,7 +331,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_search',
     {
       description:
-        "Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged.",
+        "Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set.",
       inputSchema: z
         .object({
           query: z

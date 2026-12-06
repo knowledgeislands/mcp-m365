@@ -23,6 +23,30 @@ beforeEach(() => {
   mockResolve.mockResolvedValue('me/mailFolders/inbox/messages')
 })
 
+describe('handleMessagesDelta flag state', () => {
+  it('selects flag and returns its status, due and completed times where set', async () => {
+    const due = { dateTime: '2026-12-10T09:00:00.0000000', timeZone: 'UTC' }
+    const done = { dateTime: '2026-12-05T09:00:00.0000000', timeZone: 'UTC' }
+    mockCall.mockResolvedValue({
+      value: [
+        { id: 'a', flag: { flagStatus: 'flagged', dueDateTime: due } },
+        { id: 'b', flag: { flagStatus: 'complete', completedDateTime: done } },
+        { id: 'c', flag: { flagStatus: 'notFlagged' } },
+        { id: 'd' }
+      ]
+    })
+    const r = await handleMessagesDelta(ctx, {})
+    expect(DELTA_SELECT_FIELDS.split(',')).toContain('flag')
+    const changes = deltaResultSchema.parse(r.structuredContent).changes
+    expect(changes.map((c) => c.flag)).toEqual([
+      { flagStatus: 'flagged', dueDateTime: due },
+      { flagStatus: 'complete', completedDateTime: done },
+      { flagStatus: 'notFlagged' },
+      undefined
+    ])
+  })
+})
+
 describe('handleMessagesDelta', () => {
   it('starts a round on the folder with a headers-only select', async () => {
     mockCall.mockResolvedValue({
