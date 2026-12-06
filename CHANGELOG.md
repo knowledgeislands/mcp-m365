@@ -4,6 +4,17 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-06
+
+### Added
+
+- Flag times on reads: `m365_email_messages_delta` returns each changed message's follow-up `flag` (`flagStatus`, with `dueDateTime` and `completedDateTime` where set), omitted when Graph sent no status; `m365_email_message_get` shows `Flag due:` and `Flag completed:` lines where set; the list and search output schemas name the two times. Every change is additive. (KI-MCP-M365-TOOL-033)
+
+### Changed
+
+- Graph concurrency: `callGraphAPI` now shares one limit of 4 concurrent requests per mailbox across every caller, so a protected-list lookup beside a folder walk can no longer exceed Graph's limit and be throttled. The folder child-fetch fan-out is 4, down from 5. (KI-MCP-M365-TOOL-032)
+- The `Mail.Send` scope note in the configuration and the Azure app registration guide is corrected.
+
 ## [0.11.0] - 2026-12-03
 
 The server no longer asks for `Mail.Send`. Sign in again after upgrading, so the new token is consented without it; a session issued under the old scope list keeps it until then.
