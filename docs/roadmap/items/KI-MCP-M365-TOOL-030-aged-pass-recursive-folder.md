@@ -7,12 +7,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-horizon: next
+ki-status: draft
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T08:58:21Z
-ki-updated-at: 2026-12-03T08:58:21Z
+ki-updated-at: 2026-12-10T01:35:00Z
 ---
 
 # KI-MCP-M365-TOOL-030: Aged pass, subfolders
@@ -32,4 +33,4 @@ Wicket (cairn.harbour) ran Harbour's rule H40 in report mode through `m365_email
 
 ## Discussion
 
-Captured as triage for Kris to adopt or cancel. Until it lands, H40 can be written as one line per topic subfolder. The report run also found H40 would move nothing yet, since filing the mail into topic folders reset `lastModifiedDateTime`; that is the `idle:` proxy behaving as documented, not this record's concern. **Rollout:** once it lands, cairn.harbour is told along the tree.
+Adopted on Kris's H40-TOOL a (10 December 2026, cairn.harbour change 70), together with [KI-MCP-M365-TOOL-034](KI-MCP-M365-TOOL-034-aged-pass-conversation-activity.md), which ages a message from its conversation's last activity. Until it lands, H40 can be written as one line per topic subfolder. The report run also found H40 would move nothing yet, since filing the mail into topic folders reset `lastModifiedDateTime`; that is the `idle:` proxy behaving as documented, not this record's concern. **Rollout:** once it lands, cairn.harbour is told along the tree.

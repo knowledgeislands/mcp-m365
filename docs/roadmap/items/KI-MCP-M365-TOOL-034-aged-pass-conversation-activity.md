@@ -1,0 +1,53 @@
+---
+ki-id: KI-MCP-M365-TOOL-034
+ki-area: TOOL
+title: Aged pass, conversation activity
+ki-kind: deliver
+ki-project: m365-routing
+ki-priority: medium
+ki-size: m
+ki-assignee: work/ki.tools
+ki-horizon: next
+ki-status: draft
+ki-blocks: []
+ki-blocked-by: []
+ki-baseline-ref: null
+ki-created-at: 2026-12-10T01:35:00Z
+ki-updated-at: 2026-12-10T01:35:00Z
+---
+
+# KI-MCP-M365-TOOL-034: Aged pass, conversation activity
+
+## Goal
+
+An aged rule can age a message from its conversation's last activity, so Harbour's H40 moves concluded topic mail from `D12/04 Decide` to `D12/10 Deposit` once the conversation has gone quiet. Filing a message must not restart its clock.
+
+## Context
+
+Kris answered H40-TOOL a on 10 December 2026, about 01:30 UTC, taking Wicket's recommendation (cairn.harbour [D12 on the HNR mailbox (70)](https://github.com/krisb/ki-cairn-store/blob/main/work/cairn/cairn.harbour/70-d12-hnr-mailbox.change.md), 7.1, gap 6). Ferris changes the aged pass to scan the D12 boxes and to age a conversation from its last activity, with the change reviewed before it ships.
+
+Ferris verified the current behaviour on mcp-m365 0.12.0 on 9 December 2026:
+
+- the pass reads the named folder once and does not descend into its subfolders, which is [KI-MCP-M365-TOOL-030](KI-MCP-M365-TOOL-030-aged-pass-recursive-folder.md);
+- `idle:Nd` counts Graph's last-modified time, which any change resets, filing included;
+- `age:Nd` counts from received time.
+
+H40 therefore matched nothing in the 3 December report run. Until both records land, Wicket sweeps concluded mail by hand.
+
+## Boundary
+
+- **In:**
+  - a new age predicate beside `idle:` and `age:`, for example `quiet:Nd`, whose final name is chosen at planning: true when the newest message of the message's conversation is at least N days old;
+  - first, a probe of Graph's support (`conversationId` filtering, and the newest `receivedDateTime` or `sentDateTime` across folders, Sent Items included);
+  - one extra read per distinct conversation per pass, cached within the pass;
+  - the engine guard unchanged (read, unflagged, `move:` only, categories kept);
+  - tool description, user guide, lint and tests updated.
+- **Out:**
+  - subfolder walking, which is KI-MCP-M365-TOOL-030;
+  - Harbour's rule file and H40's line;
+  - deleting mail;
+  - any mailbox, rule or credential change by capture.
+
+## Discussion
+
+Sized m on its own rather than s folded into KI-MCP-M365-TOOL-030, so each change is reviewed on its own. H40 needs both, so TOOL-030 moves out of triage with this record. A wrong move is undone by moving the mail back. **Rollout:** when both land, Wicket is told along the tree, and H40 runs in report mode before it runs live.
