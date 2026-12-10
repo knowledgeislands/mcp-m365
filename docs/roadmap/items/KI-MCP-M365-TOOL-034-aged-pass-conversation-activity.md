@@ -12,8 +12,8 @@ ki-status: draft
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
-ki-created-at: 2026-12-10T01:35:00Z
-ki-updated-at: 2026-12-10T01:35:00Z
+ki-created-at: 2026-12-10T01:19:00Z
+ki-updated-at: 2026-12-10T01:19:00Z
 ---
 
 # KI-MCP-M365-TOOL-034: Aged pass, conversation activity
