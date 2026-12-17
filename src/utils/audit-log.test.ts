@@ -23,11 +23,19 @@ describe('appendAuditEvent / withAuditLog (mcp-m365)', () => {
     vi.resetModules()
   })
 
+  // `withAuditLog` appends fire-and-forget through the module's queue. Settle the
+  // current test's module instance (resetModules gives each test a fresh one, and
+  // access-level.js shares it) before asserting or removing the directory: fixed
+  // sleeps race the queue under coverage instrumentation and leak writes onward.
+  const flushAsync = async (): Promise<void> => {
+    const { drainAuditLog } = await import('./audit-log.js')
+    await drainAuditLog()
+  }
+
   afterEach(async () => {
+    await flushAsync()
     await fs.rm(tmpDir, { recursive: true, force: true })
   })
-
-  const flushAsync = () => new Promise((r) => setTimeout(r, 20))
 
   it('appends an event for a destructive-level tool with the server name set', async () => {
     const { withAuditLog } = await import('./audit-log.js')
@@ -279,7 +287,7 @@ describe('appendAuditEvent / withAuditLog (mcp-m365)', () => {
       })
     )
     for (let i = 0; i < 6; i++) await wrapped({ idx: i })
-    await new Promise((r) => setTimeout(r, 50))
+    await flushAsync()
     await expect(fs.access(`${logPath}.1`)).resolves.toBeUndefined()
   })
 
@@ -294,7 +302,7 @@ describe('appendAuditEvent / withAuditLog (mcp-m365)', () => {
       })
     )
     for (let i = 0; i < 6; i++) await wrapped({ idx: i })
-    await new Promise((r) => setTimeout(r, 50))
+    await flushAsync()
     await expect(fs.access(`${logPath}.1`)).rejects.toThrow()
   })
 
@@ -352,7 +360,7 @@ describe('appendAuditEvent / withAuditLog (mcp-m365)', () => {
       })
     )
     for (let i = 0; i < 6; i++) await wrapped({ idx: i })
-    await new Promise((r) => setTimeout(r, 50))
+    await flushAsync()
     await expect(fs.access(`${logPath}.1`)).rejects.toThrow()
     await expect(fs.access(logPath)).resolves.toBeUndefined()
   })
@@ -372,7 +380,7 @@ describe('appendAuditEvent / withAuditLog (mcp-m365)', () => {
       })
     )
     for (let i = 0; i < 6; i++) await wrapped({ idx: i })
-    await new Promise((r) => setTimeout(r, 50))
+    await flushAsync()
     // The append still succeeds; rotation failure is swallowed.
     await expect(fs.access(logPath)).resolves.toBeUndefined()
   })
