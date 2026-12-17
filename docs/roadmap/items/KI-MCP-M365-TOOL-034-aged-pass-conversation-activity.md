@@ -48,6 +48,32 @@ H40 therefore matched nothing in the 3 December report run. Until both records l
   - deleting mail;
   - any mailbox, rule or credential change by capture.
 
+## Pull
+
+### Approach
+
+Probe Graph first for `conversationId` filtering and for the newest `receivedDateTime` or `sentDateTime` across folders, Sent Items included. Then add an age predicate beside `idle:` and `age:` in the parser, matcher and types, true when the newest message of the conversation is at least N days old. Read once per distinct conversation per pass and cache within the pass. Leave the engine guard unchanged.
+
+### Acceptance
+
+The full gate passes at 100% coverage. Tests prove the predicate measures from the conversation's newest message, that filing a message does not restart its clock, that one read serves each conversation per pass, and that the guard still refuses unread and flagged mail. Tool description, user guide and lint are updated.
+
+### Dependencies
+
+None blocks it. It pairs with KI-MCP-M365-TOOL-030, since Harbour's H40 needs both.
+
+### Open questions
+
+The final predicate name (for example `quiet:Nd`) and whether Graph supports the cross-folder conversation read are settled at planning, by the probe.
+
+### Repositories
+
+mcp-m365.
+
+### Package
+
+`work/ki.tools`, held by Ferris.
+
 ## Discussion
 
 Sized m on its own rather than s folded into KI-MCP-M365-TOOL-030, so each change is reviewed on its own. H40 needs both, so TOOL-030 moves out of triage with this record. A wrong move is undone by moving the mail back. **Rollout:** when both land, Wicket is told along the tree, and H40 runs in report mode before it runs live.
