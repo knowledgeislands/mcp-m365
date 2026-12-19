@@ -7,13 +7,12 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: b572e63eb147a1a61dfb2c142e1c275f9a3b58fa
 ki-created-at: 2026-12-06T09:00:00Z
-ki-updated-at: 2026-12-06T09:00:00Z
+ki-updated-at: 2026-12-19T12:00:00Z
 ---
 
 # KI-MCP-M365-TOOL-032: Shared mailbox request limit
@@ -84,6 +83,10 @@ The goal holds and scope stayed inside the boundary.
 ### Mini recap
 
 A shared limit of 4 per mailbox now holds across every Graph caller.
+
+## Done
+
+Accepted 19 December 2026 by Kris, on a question card through Kitteth, after an independent review by Kitteth's reviewer that passed the record against its code and tests.
 
 ## Discussion
 
