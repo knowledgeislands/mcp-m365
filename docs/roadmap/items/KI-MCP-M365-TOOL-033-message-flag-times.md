@@ -61,7 +61,7 @@ mcp-m365.
 
 ### Delivered
 
-The approved boundary, on `main` (baseline `b572e63`), landed in one commit. No live Graph call was made.
+The approved boundary, on `main` (baseline `b572e63`), landed in one commit, `738f00c`. No live Graph call was made.
 
 ### Change Summary
 
@@ -72,7 +72,7 @@ The approved boundary, on `main` (baseline `b572e63`), landed in one commit. No 
 
 ### Verification
 
-Under `mise exec --`: biome, tsc, knip, rumdl clean; `bun run test:coverage` 1616 tests passed at 100%; `bun run ki:test:smoke` passed with 49 tools.
+Under `mise exec --`: biome, tsc, knip, rumdl clean; `bun run test:coverage` 1616 tests passed at 100%; `bun run ki:test:smoke` passed with 49 tools. Re-run at HEAD `606b3cb`: `bun run test` 51 files, 1616 tests passed; coverage 100% (4239/4239 statements, 2899/2899 branches); smoke passed with 49 tools.
 
 ### Outstanding concerns
 
