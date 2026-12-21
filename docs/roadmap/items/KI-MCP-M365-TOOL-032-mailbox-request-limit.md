@@ -86,7 +86,7 @@ A shared limit of 4 per mailbox now holds across every Graph caller.
 
 ## Done
 
-Accepted 19 December 2026 by Kris, on a question card through Kitteth, after an independent review by Kitteth's reviewer that passed the record against its code and tests.
+Accepted 19 December 2026 by Kris, after an independent review by Kitteth's reviewer that passed the record against its code and tests.
 
 ## Discussion
 

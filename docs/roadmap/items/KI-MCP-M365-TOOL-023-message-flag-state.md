@@ -95,7 +95,3 @@ Accepted 3 December 2026 by Kris on the review packet above.
 ## Discussion
 
 Touches the same select constants as KI-MCP-M365-TOOL-021's `conversationId`, so the two may plan together. **Rollout:** once it lands, cairn.harbour is told along the tree. Captured as triage for Kris to adopt or cancel.
-
-### Acceptance
-
-SIGNOFF-QUICK a, sign-off bundle 1, Kris's voice room, 09:24 GMT.

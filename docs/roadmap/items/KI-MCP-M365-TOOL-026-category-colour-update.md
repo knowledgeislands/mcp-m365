@@ -23,7 +23,7 @@ The server can change the colour of an existing Outlook master category, so a ca
 
 ## Context
 
-Kris asked on 2 December 2026, through Wicket (cairn.harbour), for the HNR project categories to have colours. Wicket will colour `HNR/5G-EMERGE`, `HNR/BEACON`, `HNR/Bouygues`, `HNR/Merapar` and `HNR/Sky`, which already exist. At `cff3e11` the server can create a category with a colour (`m365_email_category_create`) and list categories with their ids and colours (`m365_email_categories_list`), both in `src/main/email/categorise.ts`, but cannot change an existing category's colour.
+The HNR project categories are to have colours (cairn.harbour). Wicket will colour `HNR/5G-EMERGE`, `HNR/BEACON`, `HNR/Bouygues`, `HNR/Merapar` and `HNR/Sky`, which already exist. At `cff3e11` the server can create a category with a colour (`m365_email_category_create`) and list categories with their ids and colours (`m365_email_categories_list`), both in `src/main/email/categorise.ts`, but cannot change an existing category's colour.
 
 Graph updates a category with `PATCH /me/outlook/masterCategories/{id}` and a body carrying `color`, one of the `categoryColor` presets `none` and `preset0` to `preset24`. `displayName` cannot be changed after creation. The delegated permission is `MailboxSettings.ReadWrite`, the scope category create already needs; it is not in `M365_DEFAULT_SCOPES` but is configured on the HNR instance through `MCP_M365_SCOPES`.
 
@@ -95,7 +95,7 @@ The goal holds: an existing category's colour changes with a body carrying only 
 
 ## Done
 
-Accepted by Kris on 3 December 2026, at 03:22 UTC, through Loreward (ACCEPT-DELIVERED a), against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December.
+Accepted by Kris on 3 December 2026, against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December.
 
 ## Discussion
 

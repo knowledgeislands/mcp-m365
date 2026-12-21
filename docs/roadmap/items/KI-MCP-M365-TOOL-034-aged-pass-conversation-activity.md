@@ -24,7 +24,7 @@ An aged rule can age a message from its conversation's last activity, so Harbour
 
 ## Context
 
-Kris answered H40-TOOL a on 10 December 2026, about 01:30 UTC, taking Wicket's recommendation (cairn.harbour [D12 on the HNR mailbox (70)](https://github.com/krisb/ki-cairn-store/blob/main/work/cairn/cairn.harbour/70-d12-hnr-mailbox.change.md), 7.1, gap 6). Ferris changes the aged pass to scan the D12 boxes and to age a conversation from its last activity, with the change reviewed before it ships.
+Taking Wicket's recommendation (cairn.harbour [D12 on the HNR mailbox (70)](https://github.com/krisb/ki-cairn-store/blob/main/work/cairn/cairn.harbour/70-d12-hnr-mailbox.change.md), 7.1, gap 6): Ferris changes the aged pass to scan the D12 boxes and to age a conversation from its last activity, with the change reviewed before it ships.
 
 Ferris verified the current behaviour on mcp-m365 0.12.0 on 9 December 2026:
 

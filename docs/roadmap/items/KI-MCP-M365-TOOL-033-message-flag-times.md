@@ -87,7 +87,7 @@ Every mail read tool now returns the flag, with due and completed times where se
 
 ## Done
 
-Accepted 19 December 2026 by Kris, on a question card through Kitteth, after an independent review by Kitteth's reviewer that passed the record against its code and tests.
+Accepted 19 December 2026 by Kris, after an independent review by Kitteth's reviewer that passed the record against its code and tests.
 
 ## Discussion
 

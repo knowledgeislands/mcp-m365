@@ -93,7 +93,3 @@ Accepted 3 December 2026 by Kris on the review packet above.
 ## Discussion
 
 Proposed by Wicket. Whether a configurable value earns its keep over a fixed 4 is for planning. Captured as triage for Kris to adopt or cancel.
-
-### Acceptance
-
-SIGNOFF-QUICK a, sign-off bundle 1, Kris's voice room, 09:24 GMT.

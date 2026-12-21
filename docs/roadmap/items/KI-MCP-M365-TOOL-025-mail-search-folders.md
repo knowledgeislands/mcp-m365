@@ -23,7 +23,7 @@ The server can create, list and delete Outlook search folders through Microsoft 
 
 ## Context
 
-Kris decided on 2 December 2026 (D12-SEARCH-FOLDERS a, in the cairn.harbour change document for the D12 HNR mailbox) that Wicket will create one search folder under the HNR Inbox per project category: `HNR/5G-EMERGE`, `HNR/BEACON`, `HNR/Bouygues`, `HNR/Merapar` and `HNR/Sky`. Each searches the whole mailbox with a filter such as `categories/any(c:c eq 'HNR/5G-EMERGE')`. mcp-m365 0.10.0 (71ac754) has no search-folder support: `m365_email_folder_create` posts a plain `displayName` (`src/main/folder/create.ts`), `m365_email_folders_list` selects base `mailFolder` fields only (`src/main/folder/list.ts`), and `m365_email_folder_delete` deletes any folder by path (`src/main/folder/delete.ts`).
+In the cairn.harbour change document for the D12 HNR mailbox, Wicket will create one search folder under the HNR Inbox per project category: `HNR/5G-EMERGE`, `HNR/BEACON`, `HNR/Bouygues`, `HNR/Merapar` and `HNR/Sky`. Each searches the whole mailbox with a filter such as `categories/any(c:c eq 'HNR/5G-EMERGE')`. mcp-m365 0.10.0 (71ac754) has no search-folder support: `m365_email_folder_create` posts a plain `displayName` (`src/main/folder/create.ts`), `m365_email_folders_list` selects base `mailFolder` fields only (`src/main/folder/list.ts`), and `m365_email_folder_delete` deletes any folder by path (`src/main/folder/delete.ts`).
 
 Graph creates a search folder with `POST /me/mailFolders/{parentId}/childFolders` and a body carrying `@odata.type: microsoft.graph.mailSearchFolder`, `displayName`, `sourceFolderIds`, `includeNestedFolders` and `filterQuery`; lists it among a folder's `childFolders`, where it carries `@odata.type: #microsoft.graph.mailSearchFolder`; and deletes it like any folder, with `DELETE /me/mailFolders/{id}`. All three sit within the `Mail.ReadWrite` scope the server already requests.
 
@@ -98,10 +98,10 @@ Three search-folder tools landed on `ferris/search-folders` with full tests, doc
 
 ## Done
 
-Accepted by Kris on 3 December 2026, at 03:22 UTC, through Loreward (ACCEPT-DELIVERED a), against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December, and Wicket's live test passed.
+Accepted by Kris on 3 December 2026, against the Review above. It has been live in hnr-mcp-m365 since the mcporter daemon restarted on 3 December, and Wicket's live test passed.
 
 ## Discussion
 
 ### Origin
 
-Requested by Wicket (cairn.harbour) through Ferris on 2 December 2026, following D12-SEARCH-FOLDERS a. **Rollout:** once released and the hnr-mcp-m365 instance restarted, cairn.harbour is told along the tree so Wicket can create the five folders.
+Requested by Wicket (cairn.harbour) through Ferris on 2 December 2026, following D12-SEARCH-FOLDERS. **Rollout:** once released and the hnr-mcp-m365 instance restarted, cairn.harbour is told along the tree so Wicket can create the five folders.
