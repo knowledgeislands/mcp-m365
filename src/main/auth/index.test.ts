@@ -122,6 +122,16 @@ it.each([true, false])('refresh retains legacy fields and handles rotation=%s at
   expect(await fs.readdir(dir)).toEqual(['tokens.json'])
   expect(new URLSearchParams(network.mock.calls[0]?.[1].body).get('refresh_token')).toBe(expired.refresh_token)
 })
+it('creates a missing nested store folder at 0700 and writes the token file', async () => {
+  const nested = path.join(dir, 'missing', 'nested')
+  storage.config.tokenStorePath = path.join(nested, 'tokens.json')
+  expect(await storage._saveTokensToFile({ ...expired })).toBe(true)
+  expect((await fs.stat(nested)).mode & 0o777).toBe(0o700)
+  expect((await fs.stat(storage.config.tokenStorePath)).mode & 0o777).toBe(0o600)
+  expect(JSON.parse(await fs.readFile(storage.config.tokenStorePath, 'utf8'))).toMatchObject({
+    refresh_token: expired.refresh_token
+  })
+})
 it('retains same-process singleflight and returns the same refresh to all callers', async () => {
   await seed()
   await storage.getTokens()

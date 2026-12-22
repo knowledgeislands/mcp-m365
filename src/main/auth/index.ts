@@ -69,6 +69,8 @@ class TokenStorage {
     const finalPath = this.config.tokenStorePath
     const tmpPath = `${finalPath}.tmp.${process.pid}.${crypto.randomBytes(6).toString('hex')}`
     try {
+      // Create a missing store folder (private, 0700); an existing one is left as it is.
+      await fs.mkdir(path.dirname(finalPath), { recursive: true, mode: 0o700 })
       await fs.writeFile(tmpPath, JSON.stringify(candidate, null, 2), { mode: 0o600, flag: 'wx' })
       await fs.rename(tmpPath, finalPath)
       return true
