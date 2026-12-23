@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-23
+
 ### Fixed
 
 - Saving tokens no longer fails with ENOENT when the token store's folder is missing: the folder is now created (recursive, mode 0700) before the temporary file is written. An existing folder keeps its permissions.
