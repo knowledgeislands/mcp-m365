@@ -7,13 +7,12 @@ ki-project: m365-routing
 ki-priority: low
 ki-size: s
 ki-assignee: work/ki.tools
-ki-horizon: now
-ki-status: awaiting-review
+ki-status: done
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: 46a613c3452ffb6736fe0d8afc80b0916d6ffa79
 ki-created-at: 2026-12-03T03:08:00Z
-ki-updated-at: 2026-12-03T09:24:52Z
+ki-updated-at: 2026-12-24T00:00:00Z
 ---
 
 # KI-MCP-M365-TOOL-028: Drop Mail.Send scope
@@ -96,6 +95,10 @@ The server's half of the goal holds; the whole goal holds once Kris's chezmoi ch
 
 The default scopes no longer include `Mail.Send`. Waiting on Kris: the chezmoi line (CHEZMOI-NIGHT), then a fresh sign-in.
 
+## Done
+
+Accepted 24 December 2026 by Kris on the review packet above.
+
 ## Discussion
 
 This open question moved here from ki.tools' Kris's open gates on the tools (13) when ki.tools was regrouped for delivery on 3 December 2026. It waits on this record until the work is picked up.
@@ -111,3 +114,5 @@ This open question moved here from ki.tools' Kris's open gates on the tools (13)
 Benefit: low · Cascade: contained · Confidence: high · Waits on: none
 
 **Decided overnight, 3 December 2026, under Kris's overnight grant:** a, high confidence: nothing uses the scope, and holding it only widens what a token can do. The server's default list changes in this record's run. The chezmoi line is pushed and applied only on Kris's word, which the grant does not reach, so it is part of CHEZMOI-NIGHT in ki.tools' Kris's open gates on the tools (13), with the other overnight chezmoi changes.
+
+**Accepted 24 December 2026 (M365-SCOPE, Kris).** The delivery is accepted as it stands. The live sign-in still holds `Mail.Send` and `Contacts.Read`; Kris decided these go through the MCPorter configuration (chezmoi's `MCP_M365_SCOPES`), not the Microsoft app registration. That chezmoi change is not part of this record.
