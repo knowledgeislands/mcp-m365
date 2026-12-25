@@ -113,6 +113,6 @@ This open question moved here from ki.tools' Kris's open gates on the tools (13)
 
 Benefit: low · Cascade: contained · Confidence: high · Waits on: none
 
-**Decided overnight, 3 December 2026, under Kris's overnight grant:** a, high confidence: nothing uses the scope, and holding it only widens what a token can do. The server's default list changes in this record's run. The chezmoi line is pushed and applied only on Kris's word, which the grant does not reach, so it is part of CHEZMOI-NIGHT in ki.tools' Kris's open gates on the tools (13), with the other overnight chezmoi changes.
+**Decided overnight, under Kris's overnight grant:** yes, high confidence: nothing uses the scope, and holding it only widens what a token can do. The server's default list changes in this record's run. The chezmoi line is pushed and applied only on Kris's word, which the grant does not reach, so it is part of CHEZMOI-NIGHT in ki.tools' Kris's open gates on the tools (13), with the other overnight chezmoi changes.
 
 **Accepted 24 December 2026 (M365-SCOPE, Kris).** The delivery is accepted as it stands. The live sign-in still holds `Mail.Send` and `Contacts.Read`; Kris decided these go through the MCPorter configuration (chezmoi's `MCP_M365_SCOPES`), not the Microsoft app registration. That chezmoi change is not part of this record.

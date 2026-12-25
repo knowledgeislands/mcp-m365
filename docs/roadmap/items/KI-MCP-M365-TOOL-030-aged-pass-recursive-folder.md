@@ -59,4 +59,4 @@ mcp-m365.
 
 ## Discussion
 
-Adopted on Kris's H40-TOOL a (10 December 2026, cairn.harbour change 70), together with [KI-MCP-M365-TOOL-034](KI-MCP-M365-TOOL-034-aged-pass-conversation-activity.md), which ages a message from its conversation's last activity. Until it lands, H40 can be written as one line per topic subfolder. The report run also found H40 would move nothing yet, since filing the mail into topic folders reset `lastModifiedDateTime`; that is the `idle:` proxy behaving as documented, not this record's concern. **Rollout:** once it lands, cairn.harbour is told along the tree.
+Adopted on Kris's H40-TOOL decision (cairn.harbour change 70), together with [KI-MCP-M365-TOOL-034](KI-MCP-M365-TOOL-034-aged-pass-conversation-activity.md), which ages a message from its conversation's last activity. Until it lands, H40 can be written as one line per topic subfolder. The report run also found H40 would move nothing yet, since filing the mail into topic folders reset `lastModifiedDateTime`; that is the `idle:` proxy behaving as documented, not this record's concern. **Rollout:** once it lands, cairn.harbour is told along the tree.
