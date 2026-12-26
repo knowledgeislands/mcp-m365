@@ -70,9 +70,7 @@ mcp-m365. chezmoi is Kris's side.
 
 ### Delivered
 
-The server half of the boundary, on `main` (baseline `46a613c`) in commit `0480baf`, landed from branch `ferris/harbour-fixes`, with the changelog in `818b98c`, released as [v0.11.0](https://github.com/knowledgeislands/mcp-m365/releases/tag/v0.11.0). Not done here, as the brief kept them for Kris: the chezmoi entry's `MCP_M365_SCOPES` (it still lists `Mail.Send`, and the live mcporter entry with it), the fresh sign-in, and any release or `mcporter` restart.
-
-### Change Summary
+The server half of the boundary, on `main` (baseline `46a613c`) in commit `0480baf`, landed from branch `ferris/harbour-fixes`, with the changelog in `818b98c`, released as [v0.11.0](https://github.com/knowledgeislands/mcp-m365/releases/tag/v0.11.0). Not done here, as the brief kept them for Kris: the chezmoi entry's `MCP_M365_SCOPES` (it still lists `Mail.Send`, and the live mcporter entry with it), the fresh sign-in, and any release or `mcporter` restart. The chezmoi line is tracked as CHEZMOI-NIGHT.
 
 - `src/config/index.ts`: `Mail.Send` gone from `M365_DEFAULT_SCOPES`, with a comment saying why.
 - `src/config/index.test.ts`: a test that neither the constant nor a default configuration carries it; the whitespace-parsing test no longer uses it as its example.
@@ -90,10 +88,6 @@ In the worktree at the branch head, under `mise exec --`: `bunx biome check .` n
 ### Post-change review
 
 The server's half of the goal holds; the whole goal holds once Kris's chezmoi change is applied and the account signs in again. Scope stayed inside the boundary.
-
-### Mini recap
-
-The default scopes no longer include `Mail.Send`. Waiting on Kris: the chezmoi line (CHEZMOI-NIGHT), then a fresh sign-in.
 
 ## Done
 
