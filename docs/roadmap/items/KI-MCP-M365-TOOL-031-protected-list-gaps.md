@@ -7,12 +7,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-status: cancelled
+ki-resolution: obsolete
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-04T09:10:00Z
-ki-updated-at: 2026-12-04T09:10:00Z
+ki-updated-at: 2026-12-27T20:00:08Z
 ---
 
 # KI-MCP-M365-TOOL-031: Protected list gaps
@@ -34,6 +35,10 @@ Most of it has landed. `b9a3c15` (22 November 2026) added the per-account list n
 
 - **In:** the two gaps, with tool descriptions, the user guide and tests; for gap 1, how a D12 rule is recognised by its `D12` prefix and what the rule tools do with any other rule.
 - **Out:** the protected list's contents, which chezmoi keeps in `~/.config/ki/mail-protected/`; Harbour's D12 rule file; mcp-gsuite's gaps, KI-MCP-GSUITE-TOOL-013; the D12 skill's wording, which the backpack owns.
+
+## Cancelled
+
+Cancelled on 27 December 2026 with Kris's agreement, in the Knowledge Islands roadmap cut: D12 is retired, and nothing bites today. It leaves no outstanding change.
 
 ## Discussion
 

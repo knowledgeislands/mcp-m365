@@ -6,12 +6,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-status: cancelled
+ki-resolution: rejected
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-11-26T02:55:00Z
-ki-updated-at: 2026-12-03T07:19:08Z
+ki-updated-at: 2026-12-27T20:00:08Z
 ---
 
 # KI-MCP-M365-TOOL-021: Large attachments
@@ -28,6 +29,10 @@ An attachment larger than the download cap can be saved to disk rather than refu
 
 - **In:** an attachment save to disk above the cap, on the pattern of mcp-gsuite's `gsuite_email_attachment_save`, under the access gate and annotations this repository's `AGENTS.md` sets.
 - **Out:** `conversationId` on list, read and search results, sending, which the draft-only invariant forbids, and the importer in `ki-muninn`.
+
+## Cancelled
+
+Cancelled on 27 December 2026 with Kris's agreement, in the Knowledge Islands roadmap cut: it is a new feature with nobody waiting on it. It leaves no outstanding change.
 
 ## Discussion
 

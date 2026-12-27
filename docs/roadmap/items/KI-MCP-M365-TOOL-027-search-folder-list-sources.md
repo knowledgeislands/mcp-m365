@@ -6,12 +6,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: s
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-status: cancelled
+ki-resolution: rejected
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T00:42:00Z
-ki-updated-at: 2026-12-03T07:19:08Z
+ki-updated-at: 2026-12-27T20:00:08Z
 ---
 
 # KI-MCP-M365-TOOL-027: Search folder list sources
@@ -30,6 +31,10 @@ The list collects folders through `childFolders` endpoints read unselected (`src
 
 - **In:** the list's source and nested-folder values, read so Graph returns them, with a value Graph omits shown as unknown; tests at 100% coverage; the changelog.
 - **Out:** create and delete, which behave correctly live; a release or `mcporter` restart.
+
+## Cancelled
+
+Cancelled on 27 December 2026 with Kris's agreement, in the Knowledge Islands roadmap cut: it is a minor misreport, and the search folders themselves work. It leaves no outstanding change.
 
 ## Discussion
 
