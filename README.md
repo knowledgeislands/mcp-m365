@@ -64,7 +64,7 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_categories_list`   | List the master category list (needs `MailboxSettings.Read`).           |
 | `m365_email_category_create`   | Add a master category (needs `MailboxSettings.ReadWrite`).              |
 | `m365_email_category_update`   | Change a master category's colour, by name or id (needs `MailboxSettings.ReadWrite`). |
-| `m365_email_sender_domains_count` | Count a folder's messages by sender domain, optionally narrowed by search terms; reads senders only. |
+| `m365_email_sender_domains_count` | Count a folder's messages by sender domain, optionally narrowed by search terms, and with `headerContains` how many have a matching header. |
 | `m365_email_protected_list`    | Report the protected list, whether it is enforced, and what it covers.  |
 | `m365_calendar_availability_get` | Read bounded UTC free/busy availability; work/school accounts only. |
 | `m365_calendar_events_list`    | List calendar events.                                                   |
@@ -98,7 +98,7 @@ With `MCP_M365_PROTECTED_FILE` set to a valid list, every tool that changes mail
 
 `m365_email_messages_list` and `m365_email_messages_search` accept either a `folder` — a well-known name such as `inbox`, or a full custom path such as `Projects/2026/Q2` — or an explicit `folderId` returned by `m365_email_folders_list`. When both are given, `folderId` wins and is used directly.
 
-With `headersOnly: true`, list and search ask Graph for no body preview or body and return none, so privileged or legal mail can be triaged by sender, subject, date and categories alone. `m365_email_sender_domains_count` likewise reads only each message's sender and returns domains with message and sender counts, never addresses; it scans up to 1,000 messages and says when it stopped at that limit.
+With `headersOnly: true`, list and search ask Graph for no body preview or body and return none, so privileged or legal mail can be triaged by sender, subject, date and categories alone. `m365_email_sender_domains_count` likewise returns domains with message and sender counts, never addresses; it scans up to 1,000 messages and says when it stopped at that limit. With `headerContains`, a list of strings matched case-insensitively against each header's name and value as the rule predicate is, it also counts per domain the messages with and without a matching header, such as `List-Unsubscribe` for bulk mail. It then reads each message's sender, received time and headers in the same list request, 100 a page, and keeps only whether one matched: no subject, body, preview or header value is returned or logged.
 
 `m365_email_messages_move` takes the ids as a list or a comma-separated string, up to 200 a call. It checks every message against the protected list before moving any, then moves four at a time, Graph's limit per mailbox, and reports each message with its new id or its error; a larger set is moved in several calls.
 

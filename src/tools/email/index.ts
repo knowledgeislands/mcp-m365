@@ -406,7 +406,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_sender_domains_count',
     {
       description:
-        'Counts the messages in one folder by sender domain, most first, with the distinct senders at each, optionally narrowed by the terms m365_email_messages_search takes. Reads only each sender, never a subject or body, and returns domains rather than addresses. Scans up to count messages (default and max 1000) and says when it stopped at that limit.',
+        'Counts the messages in one folder by sender domain, most first, with the distinct senders at each, optionally narrowed by the terms m365_email_messages_search takes. With headerContains, also counts per domain the messages whose headers contain any of the strings (as the rule predicate does, e.g. "List-Unsubscribe" for bulk mail) and those whose headers do not. Reads only each sender, its received time and, for headerContains, its headers; never returns a subject, body, preview, address or header value. Scans up to count messages (default and max 1000) and says when it stopped at that limit.',
       inputSchema: z
         .object({
           folder: z
@@ -425,6 +425,13 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
           unreadOnly: z.boolean().optional().describe('Count only unread emails'),
           receivedAfter: z.string().optional().describe('Count emails received on or after this ISO 8601 timestamp'),
           receivedBefore: z.string().optional().describe('Count emails received on or before this ISO 8601 timestamp'),
+          headerContains: z
+            .array(z.string().min(1).max(255))
+            .max(20)
+            .optional()
+            .describe(
+              'Also count, per domain, messages whose headers (name or value) contain any of these strings, case-insensitively, such as "List-Unsubscribe"'
+            ),
           count: z
             .number()
             .int()

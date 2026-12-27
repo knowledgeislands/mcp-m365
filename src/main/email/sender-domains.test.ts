@@ -7,7 +7,13 @@ import { GRAPH_API_ENDPOINT } from '../../config/index.js'
 import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { callGraphAPIPaginated } from '../graph-client/index.js'
 import { resolveFolderPath } from './folder-utils.js'
-import { countByDomain, domainOf, handleCountSenderDomains, senderDomainsResultSchema } from './sender-domains.js'
+import {
+  countByDomain,
+  domainOf,
+  handleCountSenderDomains,
+  hasMatchingHeader,
+  senderDomainsResultSchema
+} from './sender-domains.js'
 
 vi.mock('../graph-client/index.js', () => ({ callGraphAPIPaginated: vi.fn() }))
 vi.mock('./folder-utils')
@@ -134,5 +140,109 @@ describe('handleCountSenderDomains', () => {
     const r = await handleCountSenderDomains(ctx, {})
     expect(r.isError).toBe(true)
     expect(r.content[0].text).toBe('Error counting sender domains: boom')
+  })
+})
+
+describe('handleCountSenderDomains: headerContains', () => {
+  const SECRET = {
+    subject: 'SECRET-SUBJECT settlement',
+    bodyPreview: 'SECRET-PREVIEW privileged',
+    body: { contentType: 'text', content: 'SECRET-BODY' },
+    uniqueBody: { contentType: 'text', content: 'SECRET-UNIQUE' }
+  }
+  const header = (name: string, value: string) => ({ name, value })
+  const msg = (address: string, headers?: Array<{ name: string; value: string }>) => ({
+    ...SECRET,
+    from: { emailAddress: { name: 'SECRET-NAME', address } },
+    receivedDateTime: '2026-12-01T09:00:00Z',
+    ...(headers ? { internetMessageHeaders: headers } : {})
+  })
+  const BULK = [
+    msg('news@example.com', [
+      header('List-Unsubscribe', '<mailto:SECRET-UNSUB@example.com>'),
+      header('X-Secret', 'SECRET-HEADER-VALUE')
+    ]),
+    msg('offers@example.com', [header('list-unsubscribe-post', 'List-Unsubscribe=One-Click SECRET-POST')]),
+    msg('person@example.com', [header('Received', 'from SECRET-RELAY.example.net')]),
+    msg('a@example.org', [header('X-Mailer', 'SECRET-MAILER')]),
+    msg('b@example.org'),
+    msg('c@example.org', [header('X-Campaign', 'id=list-unsubscribe-SECRET')])
+  ]
+
+  beforeEach(() => {
+    mockPaginated.mockResolvedValue({ value: BULK })
+  })
+
+  it('selects only from, receivedDateTime and internetMessageHeaders, a page of 100 at a time', async () => {
+    await handleCountSenderDomains(ctx, { headerContains: ['List-Unsubscribe'], receivedAfter: '2026-11-01T00:00:00Z' })
+    const [, , method, , params, max] = call()
+    expect(method).toBe('GET')
+    expect(params.$select).toBe('from,receivedDateTime,internetMessageHeaders')
+    expect(params.$filter).toBe('receivedDateTime ge 2026-11-01T00:00:00Z')
+    expect(params.$top).toBe(100)
+    expect(max).toBe(1000)
+  })
+
+  it('counts, per domain, messages with and without a header naming or holding the text, case-insensitively', async () => {
+    const r = await handleCountSenderDomains(ctx, { headerContains: [' list-unsubscribe ', ''] })
+    expect(senderDomainsResultSchema.parse(r.structuredContent)).toMatchObject({
+      scanned: 6,
+      withHeader: 3,
+      withoutHeader: 3,
+      domains: [
+        { domain: 'example.com', messages: 3, senders: 3, withHeader: 2, withoutHeader: 1 },
+        { domain: 'example.org', messages: 3, senders: 3, withHeader: 1, withoutHeader: 2 }
+      ]
+    })
+    expect(r.content[0].text).toContain('3  example.com (3 senders; 2 with a matching header, 1 without)')
+    expect(r.content[0].text).toContain('3 with a matching header, 3 without')
+  })
+
+  it('matches any of several strings', async () => {
+    const r = await handleCountSenderDomains(ctx, { headerContains: ['X-Mailer', 'list-unsubscribe-post'] })
+    expect(r.structuredContent.domains).toEqual([
+      { domain: 'example.com', messages: 3, senders: 3, withHeader: 1, withoutHeader: 2 },
+      { domain: 'example.org', messages: 3, senders: 3, withHeader: 1, withoutHeader: 2 }
+    ])
+  })
+
+  it('returns no subject, body, preview, sender name or header value', async () => {
+    const r = await handleCountSenderDomains(ctx, { headerContains: ['List-Unsubscribe'] })
+    const out = JSON.stringify(r)
+    expect(out).not.toMatch(/SECRET/)
+    expect(out).not.toContain('internetMessageHeaders')
+    expect(out).not.toContain('news@')
+  })
+
+  it('treats a list with nothing left once trimmed as no header test', async () => {
+    const r = await handleCountSenderDomains(ctx, { headerContains: [' '] })
+    expect(call()[4].$select).toBe('from')
+    expect(r.structuredContent).not.toHaveProperty('withHeader')
+    expect(r.structuredContent.domains[0]).not.toHaveProperty('withHeader')
+  })
+
+  it('leaves the header counts out without headerContains', async () => {
+    const r = await handleCountSenderDomains(ctx, {})
+    expect(call()[4].$select).toBe('from')
+    expect(r.content[0].text).not.toContain('matching header')
+  })
+})
+
+describe('hasMatchingHeader', () => {
+  it('tolerates a header without a name or value, and a message without headers', () => {
+    expect(hasMatchingHeader({ internetMessageHeaders: [{ value: 'List-Unsubscribe' }] }, ['list-unsubscribe'])).toBe(
+      true
+    )
+    expect(hasMatchingHeader({ internetMessageHeaders: [{ name: 'List-Unsubscribe' }] }, ['list-unsubscribe'])).toBe(
+      true
+    )
+    expect(hasMatchingHeader({ internetMessageHeaders: [null] }, [': '])).toBe(true)
+    expect(hasMatchingHeader({}, ['list-unsubscribe'])).toBe(false)
+  })
+
+  it('matches across a header name and its value', () => {
+    expect(
+      hasMatchingHeader({ internetMessageHeaders: [{ name: 'Precedence', value: 'bulk' }] }, ['precedence: bulk'])
+    ).toBe(true)
   })
 })

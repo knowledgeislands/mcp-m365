@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- `m365_email_sender_domains_count` takes `headerContains`, a list of strings matched case-insensitively against each header's name and value as the rule predicate is, and returns per domain `withHeader` and `withoutHeader` beside `messages` and `senders`, with totals. With it, the list request selects only `from`, `receivedDateTime` and `internetMessageHeaders`, 100 messages a page within the 1,000 cap; only the match result is kept, so no subject, body, preview or header value is returned. `receivedAfter` narrows the count as before.
+
 ## [0.14.0] - 2026-12-27
 
 ### Added
