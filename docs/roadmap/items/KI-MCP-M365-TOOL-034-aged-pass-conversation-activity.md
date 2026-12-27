@@ -7,13 +7,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-horizon: next
-ki-status: draft
+ki-status: cancelled
+ki-resolution: obsolete
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-10T01:19:00Z
-ki-updated-at: 2026-12-27T11:53:01Z
+ki-updated-at: 2026-12-27T13:39:13Z
 ---
 
 # KI-MCP-M365-TOOL-034: Aged pass extensions
@@ -77,6 +77,10 @@ mcp-m365.
 ### Package
 
 `work/ki.tools`, held by Ferris.
+
+## Cancelled
+
+HNR mail no longer runs the D12 idle-age sweeps, so neither the conversation-age predicate nor the subfolder opt-in for the H40 sweep is needed.
 
 ## Discussion
 
