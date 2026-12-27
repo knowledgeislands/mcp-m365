@@ -7,13 +7,14 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-horizon: next
-ki-status: draft
+ki-status: cancelled
+ki-resolution: merged
+ki-resolution-target: KI-MCP-M365-TOOL-034
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T08:58:21Z
-ki-updated-at: 2026-12-10T01:35:00Z
+ki-updated-at: 2026-12-27T11:53:01Z
 ---
 
 # KI-MCP-M365-TOOL-030: Aged pass, subfolders
@@ -56,6 +57,10 @@ mcp-m365.
 ### Package
 
 `work/ki.tools`, held by Ferris.
+
+## Cancelled
+
+Merged into KI-MCP-M365-TOOL-034, Aged pass extensions, in the 27 December 2026 roadmap consolidation (cairn.apex change 10): both extend the aged pass so H40 can move concluded topic mail, and they ship as one engine change. Its goal, context and boundary are folded there.
 
 ## Discussion
 

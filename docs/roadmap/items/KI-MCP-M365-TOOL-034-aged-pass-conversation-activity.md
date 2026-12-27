@@ -1,7 +1,7 @@
 ---
 ki-id: KI-MCP-M365-TOOL-034
 ki-area: TOOL
-title: Aged pass, conversation activity
+title: Aged pass extensions
 ki-kind: deliver
 ki-project: m365-routing
 ki-priority: medium
@@ -13,14 +13,16 @@ ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-10T01:19:00Z
-ki-updated-at: 2026-12-10T01:19:00Z
+ki-updated-at: 2026-12-27T11:53:01Z
 ---
 
-# KI-MCP-M365-TOOL-034: Aged pass, conversation activity
+# KI-MCP-M365-TOOL-034: Aged pass extensions
 
 ## Goal
 
 An aged rule can age a message from its conversation's last activity, so Harbour's H40 moves concluded topic mail from `D12/04 Decide` to `D12/10 Deposit` once the conversation has gone quiet. Filing a message must not restart its clock.
+
+An aged rule can also opt to include a named folder's subfolders, so one H40 line reaches every topic folder under `D12/04 Decide` under the same engine guard.
 
 ## Context
 
@@ -33,6 +35,8 @@ Ferris verified the current behaviour on mcp-m365 0.12.0 on 9 December 2026:
 - `age:Nd` counts from received time.
 
 H40 therefore matched nothing in the 3 December report run. Until both records land, Wicket sweeps concluded mail by hand.
+
+Aged pass, subfolders (folded in from KI-MCP-M365-TOOL-030). An aged rule can opt to include a named folder's subfolders, so one line such as H40 reaches every topic folder under `D12/04 Decide` without a line per topic, under the same engine guard in every subfolder. Wicket (cairn.harbour) ran Harbour's rule H40 in report mode through `m365_email_routing_aged` on mcp-m365 0.11.0 at about 08:56 UTC on 3 December 2026, recorded in ki-cairn-harbour `d12/h40-report-hnr-2026-12-03.md`. Graph accepted the path-named folder filter that KI-MCP-M365-TOOL-024 added, on both `D12/04 Decide` and `D12/04 Decide/5G-EMERGE`. But a `folder:` term reads exactly the folder it names, by full path, and does not walk its subfolders: `folder:"D12/04 Decide"` reads only mail sitting directly in Decide, not mail in `D12/04 Decide/<TOPIC>`. For H40 to reach topic mail it needs one rule line per topic subfolder, plus the line for Decide itself, and a new topic folder silently falls outside the rule until someone adds its line.
 
 ## Boundary
 
