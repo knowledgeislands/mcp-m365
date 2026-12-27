@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Generated on 2026-12-06T18:24:27.390Z by @knowledgeislands/mcp-m365@0.12.0
+// Generated on 2026-12-27T13:22:49.285Z by @knowledgeislands/mcp-m365@0.13.0
 // Server: hnr-mcp-m365
 // Source: /Users/krisbrown/.mcporter/mcporter.json
 // Transport: STDIO /Users/krisbrown/.local/share/mise/shims/node /Users/krisbrown/kis/ki/mcp-m365/dist/mcp-server/index.js
@@ -403,20 +403,31 @@ export interface HnrMcpM365Tools {
   m365_onedrive_items_search(params: { query: string; count?: number }): Promise<CallResult>;
 
   /**
-   * Creates a new inbox rule
+   * Creates an inbox rule. Conditions match sender addresses or sender text such as a domain, subject
+   * text, attachments or meeting mail; exceptions skip mail the same way; actions move, mark read,
+   * assign categories or stop later rules. Refused when the rule names a protected folder or category.
    *
    * @param name Name of the rule to create
    * @param fromAddresses? Comma-separated list of sender email addresses for the rule
-   * @param containsSubject? Subject text the email must contain
    * @param hasAttachments? Whether the rule applies to emails with attachments
+   * @param senderContains? Match when the sender address contains any of these strings, such as a
+   *                        domain: ["example.com"]
+   * @param containsSubject? Subject text the email must contain: one string, or a list of which any one
+   *                         matches
+   * @param isMeetingRequest? Match meeting requests
+   * @param isMeetingResponse? Match meeting responses
+   * @param categories? Categories to assign
+   * @param stopProcessingRules? Stop later rules from running on matching mail; may be the only action,
+   *                             for an exemption rule
+   * @param exceptions? Mail the rule must not act on, even when its conditions match
    * @param moveToFolder? Name of the folder to move matching emails to
    * @param markAsRead? Whether to mark matching emails as read
    * @param isEnabled? Whether the rule should be enabled after creation (default: true)
    * @param sequence? Order in which the rule is executed (lower numbers run first, default: 100). Graph
    *                  rejects negative values.
    */
-  m365_email_rule_create(params: { name: string; fromAddresses?: string; containsSubject?: string; hasAttachments?: boolean; moveToFolder?: string }): Promise<CallResult>;
-  // optional (3): markAsRead, isEnabled, sequence
+  m365_email_rule_create(params: { name: string; fromAddresses?: string; hasAttachments?: boolean; senderContains?: string[]; containsSubject?: unknown }): Promise<CallResult>;
+  // optional (9): isMeetingRequest, isMeetingResponse, categories, stopProcessingRules, exceptions, ...
 
   /**
    * Deletes an inbox rule. Refused when the rule touches a protected folder or category. Preview by
@@ -429,9 +440,10 @@ export interface HnrMcpM365Tools {
   m365_email_rule_delete(params?: { ruleId?: string; ruleName?: string; dry_run?: boolean }): Promise<CallResult>;
 
   /**
-   * Updates an inbox rule: rename, enable or disable, reorder, or change its conditions and actions.
-   * Conditions and actions given replace those fields only; the rest of the rule is kept. Refused when
-   * the rule touches a protected folder or category, before or after. Preview by default.
+   * Updates an inbox rule: rename, enable or disable, reorder, or change its conditions, exceptions and
+   * actions. Fields given replace those fields only, and an empty list clears one; the rest of the rule
+   * is kept. Refused when the rule touches a protected folder or category, before or after. Preview by
+   * default.
    *
    * @param ruleId? ID of the rule (from m365_email_rules_list)
    * @param ruleName? Exact name of the rule, when it is unique
@@ -439,18 +451,27 @@ export interface HnrMcpM365Tools {
    * @param isEnabled? Enable (true) or disable (false) the rule
    * @param sequence? New execution order
    * @param fromAddresses? Comma-separated sender addresses
-   * @param containsSubject? Subject text the email must contain
    * @param hasAttachments? Match emails with attachments
    * @param moveToFolder? Folder path to move matching emails to
    * @param markAsRead? Mark matching emails as read
+   * @param senderContains? Match when the sender address contains any of these strings, such as a
+   *                        domain: ["example.com"]
+   * @param containsSubject? Subject text the email must contain: one string, or a list of which any one
+   *                         matches
+   * @param isMeetingRequest? Match meeting requests
+   * @param isMeetingResponse? Match meeting responses
    * @param categories? Categories to assign
+   * @param stopProcessingRules? Stop later rules from running on matching mail; may be the only action,
+   *                             for an exemption rule
+   * @param exceptions? Mail the rule must not act on, even when its conditions match
    * @param dry_run? Preview only by default; pass false to update the rule
    */
   m365_email_rule_update(params?: { ruleId?: string; ruleName?: string; name?: string; isEnabled?: boolean; sequence?: number }): Promise<CallResult>;
-  // optional (7): fromAddresses, containsSubject, hasAttachments, moveToFolder, markAsRead, ...
+  // optional (12): fromAddresses, hasAttachments, moveToFolder, markAsRead, senderContains, ...
 
   /**
-   * Lists inbox rules in your Outlook account
+   * Lists inbox rules in your Outlook account; with includeDetails, each rule's conditions, exceptions
+   * and actions
    *
    * @param includeDetails? Include detailed rule conditions and actions
    */

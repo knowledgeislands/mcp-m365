@@ -48,7 +48,7 @@ const hydrateEnvFromFiles = (): void => {
 }
 
 export const SERVER_NAME = 'mcp-m365'
-export const SERVER_VERSION = '0.12.1'
+export const SERVER_VERSION = '0.13.0'
 
 /**
  * Canonical scope list. **Single source of truth** — both the auth-server

@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-27
+
 ### Added
 
 - Native Outlook rule fields on `m365_email_rule_create` and `m365_email_rule_update`: `senderContains` matches sender text such as a domain; `containsSubject` takes a list as well as one string; `isMeetingRequest` and `isMeetingResponse` match meeting mail; `stopProcessingRules` stops later rules and may be a rule's only action, so an exemption rule can sit ahead of them; and an `exceptions` block takes `senderContains`, `subjectContains`, `isMeetingRequest` and `isMeetingResponse`. Create now takes `categories`, as update already did, and is refused when they name a protected category. `m365_email_rules_list` with `includeDetails` shows every one of these, exceptions on their own line. Every change is additive; no field forwards or redirects mail.
