@@ -25,6 +25,7 @@ export const conditionFields = (args: any): Record<string, unknown> => {
   if (args.fromAddresses !== undefined) c.fromAddresses = addresses(args.fromAddresses)
   if (args.senderContains !== undefined) c.senderContains = texts(args.senderContains)
   if (args.containsSubject !== undefined) c.subjectContains = subjects(args.containsSubject)
+  if (args.headerContains !== undefined) c.headerContains = texts(args.headerContains)
   if (args.hasAttachments !== undefined) c.hasAttachment = args.hasAttachments
   if (args.isMeetingRequest !== undefined) c.isMeetingRequest = args.isMeetingRequest
   if (args.isMeetingResponse !== undefined) c.isMeetingResponse = args.isMeetingResponse
@@ -37,6 +38,7 @@ export const exceptionFields = (exceptions: any): Record<string, unknown> => {
   if (!exceptions) return e
   if (exceptions.senderContains !== undefined) e.senderContains = texts(exceptions.senderContains)
   if (exceptions.subjectContains !== undefined) e.subjectContains = texts(exceptions.subjectContains)
+  if (exceptions.headerContains !== undefined) e.headerContains = texts(exceptions.headerContains)
   if (exceptions.isMeetingRequest !== undefined) e.isMeetingRequest = exceptions.isMeetingRequest
   if (exceptions.isMeetingResponse !== undefined) e.isMeetingResponse = exceptions.isMeetingResponse
   return e

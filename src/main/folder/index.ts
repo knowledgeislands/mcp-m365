@@ -12,7 +12,7 @@ export {
   WELL_KNOWN_FOLDERS
 } from './folder-utils.js'
 export { type FolderListResult, folderListResultSchema, handleListFolders } from './list.js'
-export { handleMoveEmails } from './move.js'
+export { handleMoveEmails, MAX_MOVE_MESSAGES } from './move.js'
 export { handleRenameFolder } from './rename.js'
 export {
   handleCreateSearchFolder,

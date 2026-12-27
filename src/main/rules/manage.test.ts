@@ -246,6 +246,32 @@ describe('handleUpdateRule: native Outlook rule fields', () => {
     })
   })
 
+  it('merges a header condition and exception, and clears a header list given empty', async () => {
+    mockCall.mockImplementation(async (_e, _t, method: string) =>
+      method === 'GET'
+        ? {
+            value: [
+              {
+                id: 'r6',
+                displayName: 'Bulk',
+                conditions: { senderContains: ['example.com'], headerContains: ['X-Old'] },
+                exceptions: { headerContains: ['X-Keep'], isMeetingRequest: true }
+              }
+            ]
+          }
+        : {}
+    )
+    const r = await handleUpdateRule(ctx, {
+      ruleId: 'r6',
+      headerContains: [' List-Unsubscribe ', ''],
+      exceptions: { headerContains: [] }
+    })
+    expect(body(r).patch).toEqual({
+      conditions: { senderContains: ['example.com'], headerContains: ['List-Unsubscribe'] },
+      exceptions: { headerContains: [], isMeetingRequest: true }
+    })
+  })
+
   it('treats an empty exceptions block as nothing to change', async () => {
     expect((await handleUpdateRule(ctx, { ruleId: 'r1', exceptions: {} })).content[0].text).toBe(
       'Nothing to change: give at least one field to update.'

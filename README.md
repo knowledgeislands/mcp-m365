@@ -48,8 +48,8 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 
 | Tool                           | Description                                                             |
 | ------------------------------ | ----------------------------------------------------------------------- |
-| `m365_email_messages_list`     | List recent emails from inbox, folder path, or explicit folder ID, with each one's follow-up flag. |
-| `m365_email_messages_search`   | Search emails by query and/or date range, with each one's follow-up flag. † |
+| `m365_email_messages_list`     | List recent emails from inbox, folder path, or explicit folder ID, with each one's categories and follow-up flag; `headersOnly` reads no body preview. |
+| `m365_email_messages_search`   | Search emails by query and/or date range, with each one's categories and follow-up flag; `headersOnly` reads no body preview. † |
 | `m365_email_message_get`       | Read email content and its follow-up flag status.                       |
 | `m365_email_attachments_list`  | List bounded attachment metadata pages without file bytes.            |
 | `m365_email_attachment_get`    | Retrieve one file up to 256 KiB as untrusted base64 data.             |
@@ -64,6 +64,7 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_categories_list`   | List the master category list (needs `MailboxSettings.Read`).           |
 | `m365_email_category_create`   | Add a master category (needs `MailboxSettings.ReadWrite`).              |
 | `m365_email_category_update`   | Change a master category's colour, by name or id (needs `MailboxSettings.ReadWrite`). |
+| `m365_email_sender_domains_count` | Count a folder's messages by sender domain, optionally narrowed by search terms; reads senders only. |
 | `m365_email_protected_list`    | Report the protected list, whether it is enforced, and what it covers.  |
 | `m365_calendar_availability_get` | Read bounded UTC free/busy availability; work/school accounts only. |
 | `m365_calendar_events_list`    | List calendar events.                                                   |
@@ -73,7 +74,7 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_folder_create`     | Create mail folder.                                                     |
 | `m365_email_folder_rename`     | Rename an existing mail folder.                                         |
 | `m365_email_folder_delete`     | Delete a mail folder.                                                   |
-| `m365_email_messages_move`     | Move emails between folders.                                            |
+| `m365_email_messages_move`     | Move up to 200 emails to a folder, four at a time, reporting each one.  |
 | `m365_email_search_folders_list` | List search folders under a folder or across the mailbox.             |
 | `m365_email_search_folder_create` | Create a search folder; a duplicate name under its parent is refused. ¶ |
 | `m365_email_search_folder_delete` | Preview, then delete a search folder; any other folder is refused.   |
@@ -89,13 +90,17 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 
 § It refuses to enable a rule that forwards or redirects mail, since Exchange would then send on the rule's behalf.
 
-‖ Both take the Graph rule fields a native Outlook rule needs: `senderContains`, sender text such as a domain; `containsSubject`, one string or a list; `isMeetingRequest` and `isMeetingResponse`; `categories`; `stopProcessingRules`, which may be a rule's only action, so an exemption rule can sit ahead of later rules; and an `exceptions` block with `senderContains`, `subjectContains`, `isMeetingRequest` and `isMeetingResponse`. On update each field given replaces that field alone, and an empty list clears it. Neither tool can make a rule forward or redirect mail.
+‖ Both take the Graph rule fields a native Outlook rule needs: `senderContains`, sender text such as a domain; `containsSubject`, one string or a list; `headerContains`, header text such as `List-Unsubscribe` to catch bulk mail; `isMeetingRequest` and `isMeetingResponse`; `categories`; `stopProcessingRules`, which may be a rule's only action, so an exemption rule can sit ahead of later rules; and an `exceptions` block with `senderContains`, `subjectContains`, `headerContains`, `isMeetingRequest` and `isMeetingResponse`. On update each field given replaces that field alone, and an empty list clears it. Neither tool can make a rule forward or redirect mail.
 
 ¶ A search folder is a saved search over its source folders and holds no mail. Pass `sourceFolders: ["msgfolderroot"]` with `includeNestedFolders: true` to search the whole mailbox; [Search folders](docs/guides/user/search-folders.md) has the details.
 
 With `MCP_M365_PROTECTED_FILE` set to a valid list, every tool that changes mail refuses a protected folder or category with `PROTECTED_REFUSED`, all or nothing, with no override. See [Protect folders and categories from change](./docs/guides/user/configuration.md#protect-folders-and-categories-from-change).
 
 `m365_email_messages_list` and `m365_email_messages_search` accept either a `folder` — a well-known name such as `inbox`, or a full custom path such as `Projects/2026/Q2` — or an explicit `folderId` returned by `m365_email_folders_list`. When both are given, `folderId` wins and is used directly.
+
+With `headersOnly: true`, list and search ask Graph for no body preview or body and return none, so privileged or legal mail can be triaged by sender, subject, date and categories alone. `m365_email_sender_domains_count` likewise reads only each message's sender and returns domains with message and sender counts, never addresses; it scans up to 1,000 messages and says when it stopped at that limit.
+
+`m365_email_messages_move` takes the ids as a list or a comma-separated string, up to 200 a call. It checks every message against the protected list before moving any, then moves four at a time, Graph's limit per mailbox, and reports each message with its new id or its error; a larger set is moved in several calls.
 
 ```json
 {

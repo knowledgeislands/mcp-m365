@@ -54,6 +54,7 @@ const MESSAGES: Record<string, unknown> = {
   'm-legal': { id: 'm-legal', parentFolderId: 'legal-sub', categories: [] },
   'm-tagged': { id: 'm-tagged', parentFolderId: 'plain', categories: ['evidence'] }
 }
+const BULK = Array.from({ length: 60 }, (_, i) => `m-bulk-${i}`)
 const RULES = [
   { id: 'r-legal', displayName: 'Into Legal', actions: { moveToFolder: 'legal-sub' } },
   { id: 'r-plain', displayName: 'Into Plain', actions: { moveToFolder: 'plain' } },
@@ -140,6 +141,12 @@ const CASES: Array<{
     refused: () => handleMoveEmails(ctx, { emailIds: 'm-plain,m-legal', targetFolder: 'Plain' }),
     targets: ['m-legal'],
     allowed: () => handleMoveEmails(ctx, { emailIds: 'm-plain', targetFolder: 'Plain' })
+  },
+  {
+    tool: 'm365_email_messages_move',
+    refused: () => handleMoveEmails(ctx, { emailIds: [...BULK, 'm-tagged'], targetFolder: 'Plain' }),
+    targets: ['m-tagged'],
+    allowed: () => handleMoveEmails(ctx, { emailIds: BULK, targetFolder: 'Plain' })
   },
   {
     tool: 'm365_email_messages_move',
@@ -325,5 +332,20 @@ describe('previews', () => {
     expect(r.isError).toBe(true)
     expect(r.content[0].text).toMatch(/Graph down/)
     expect(writes()).toEqual([])
+  })
+})
+
+describe('m365_email_messages_move in bulk', () => {
+  it('checks every message against the protected list before moving any', async () => {
+    const r = await handleMoveEmails(ctx, { emailIds: BULK, targetFolder: 'Plain' })
+    expect(r.isError).toBeFalsy()
+    const calls = mockCall.mock.calls.map((c) => `${c[2]} ${c[3]}`)
+    const firstMove = calls.findIndex((c) => c.startsWith('POST '))
+    for (const id of BULK) {
+      const lookup = calls.indexOf(`GET me/messages/${id}`)
+      expect(lookup).toBeGreaterThanOrEqual(0)
+      expect(lookup).toBeLessThan(firstMove)
+    }
+    expect(writes()).toHaveLength(BULK.length)
   })
 })

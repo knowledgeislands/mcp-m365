@@ -92,6 +92,10 @@ const formatPredicates = (predicates: any): string => {
     parts.push(`Subject contains: ${quoted(predicates.subjectContains)}`)
   }
 
+  if (predicates?.headerContains?.length > 0) {
+    parts.push(`Header contains: ${quoted(predicates.headerContains)}`)
+  }
+
   if (predicates?.bodyContains?.length > 0) {
     parts.push(`Body contains: ${quoted(predicates.bodyContains)}`)
   }

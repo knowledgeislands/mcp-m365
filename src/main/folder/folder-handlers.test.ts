@@ -9,7 +9,7 @@ import { handleCreateFolder } from './create.js'
 import { handleDeleteFolder } from './delete.js'
 import { fetchFoldersRecursive, getFolderIdByName } from './folder-utils.js'
 import { handleListFolders } from './list.js'
-import { handleMoveEmails } from './move.js'
+import { handleMoveEmails, MAX_MOVE_MESSAGES } from './move.js'
 import { handleRenameFolder } from './rename.js'
 
 vi.mock('../graph-client/index.js')
@@ -446,6 +446,69 @@ describe('handleMoveEmails', () => {
     expect(r.content[0].text).toMatch(/and 2 more/)
   })
 
+  it('moves more than 25 messages given as a list, reporting each one with its new id', async () => {
+    const ids = Array.from({ length: 120 }, (_, i) => `id-${i}`)
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockGetFolderIdByName.mockResolvedValue('dest')
+    mockCallGraphAPI.mockImplementation(async (_e, _t, method: string, p: string) => {
+      if (method === 'GET') return {}
+      if (p === 'me/messages/id-7/move') throw new Error('gone')
+      return { id: `new-${p.split('/')[2]}` }
+    })
+    const r = await handleMoveEmails(ctx, { emailIds: ids, targetFolder: 'Bulk' })
+    const text = r.content[0].text
+    expect(text).toMatch(/Successfully moved 119 email\(s\) to "Bulk"/)
+    expect(text).toMatch(/Failed to move 1 email/)
+    const results = JSON.parse(text.slice(text.indexOf('{')))
+    expect(results).toMatchObject({ requested: 120, moved: 119, failed: 1 })
+    expect(results.results).toHaveLength(120)
+    expect(results.results[0]).toEqual({ id: 'id-0', ok: true, newId: 'new-id-0' })
+    expect(results.results[7]).toEqual({ id: 'id-7', ok: false, error: 'gone' })
+    expect(mockCallGraphAPI.mock.calls.filter((c) => c[2] === 'POST')).toHaveLength(120)
+  })
+
+  it('keeps no more than four moves in flight, the Graph limit per mailbox', async () => {
+    let inFlight = 0
+    let peak = 0
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockGetFolderIdByName.mockResolvedValue('dest')
+    mockCallGraphAPI.mockImplementation(async (_e, _t, method: string) => {
+      if (method === 'GET') return {}
+      inFlight++
+      peak = Math.max(peak, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      inFlight--
+      return {}
+    })
+    await handleMoveEmails(ctx, { emailIds: Array.from({ length: 30 }, (_, i) => `id-${i}`), targetFolder: 'X' })
+    expect(peak).toBe(4)
+  })
+
+  it('reports a moved message without a new id when Graph returns none', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockGetFolderIdByName.mockResolvedValue('dest')
+    mockCallGraphAPI.mockResolvedValue(undefined)
+    const r = await handleMoveEmails(ctx, { emailIds: ['a'], targetFolder: 'X' })
+    expect(r.content[0].text).toContain('"id": "a",\n      "ok": true\n')
+  })
+
+  it(`refuses more than ${MAX_MOVE_MESSAGES} messages in one call before touching Graph`, async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    const ids = Array.from({ length: MAX_MOVE_MESSAGES + 1 }, (_, i) => `id-${i}`)
+    const r = await handleMoveEmails(ctx, { emailIds: ids.join(','), targetFolder: 'X' })
+    expect(r.isError).toBe(true)
+    expect(r.content[0].text).toContain(`at most ${MAX_MOVE_MESSAGES} messages`)
+    expect(mockCallGraphAPI).not.toHaveBeenCalled()
+  })
+
+  it('drops duplicate ids', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockGetFolderIdByName.mockResolvedValue('dest')
+    mockCallGraphAPI.mockResolvedValue({})
+    await handleMoveEmails(ctx, { emailIds: ['a', ' a ', 'b'], targetFolder: 'X' })
+    expect(mockCallGraphAPI.mock.calls.filter((c) => c[2] === 'POST')).toHaveLength(2)
+  })
+
   it('handles authentication errors', async () => {
     mockEnsureAuthenticated.mockRejectedValue(new Error('Authentication required'))
     const r = await handleMoveEmails(ctx, { emailIds: 'a', targetFolder: 'X' })
@@ -479,7 +542,8 @@ describe('handleMoveEmails', () => {
     mockGetFolderIdByName.mockResolvedValue('id-1')
     mockCallGraphAPI.mockResolvedValue({}) // GET sanity check + each move
     const r = await handleMoveEmails(ctx, { emailIds: 'a,b', targetFolder: 'X' })
-    expect(r.content[0].text).toMatch(/Successfully moved 2 email\(s\) to "X"\.$/)
+    expect(r.content[0].text).toMatch(/^Successfully moved 2 email\(s\) to "X"\.\n\n\{/)
     expect(r.content[0].text).not.toMatch(/Failed to move/)
+    expect(r.content[0].text).toContain('"moved": 2,\n  "failed": 0')
   })
 })

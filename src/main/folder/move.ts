@@ -1,15 +1,32 @@
 /**
- * Move emails functionality
+ * `m365_email_messages_move`: move messages into a folder. Every message is
+ * checked against the protected list before any moves, all or nothing; the
+ * moves then run at most four at a time, Graph's limit per mailbox, each
+ * through the Graph client's throttle retry, and the result reports every
+ * message with the new id Graph gives it.
  */
 
 import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
+import { mapLimit } from '../../utils/map-limit.js'
 import { errorText } from '../../utils/results.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
 import { guardWrite } from '../protected/index.js'
 import { getFolderIdByName } from './folder-utils.js'
 
+/** Moves in flight at once: Graph allows four concurrent requests per mailbox. */
+const MOVE_CONCURRENCY = 4
+
+/** The most messages one call moves; a larger set is moved in several calls. */
+export const MAX_MOVE_MESSAGES = 200
+
+/** The ids a call names: a comma-separated string or a list, trimmed, blanks and repeats dropped. */
+const idList = (value: unknown): string[] => {
+  const raw = Array.isArray(value) ? value.map(String) : String(value).split(',')
+  return [...new Set(raw.map((id) => id.trim()).filter(Boolean))]
+}
+
 export const handleMoveEmails = async (ctx: GraphContext, args: any): Promise<any> => {
-  const emailIds = args.emailIds || ''
+  const emailIds = (Array.isArray(args.emailIds) ? args.emailIds.length > 0 && args.emailIds : args.emailIds) || ''
   const targetFolder = args.targetFolder || ''
   const sourceFolder = args.sourceFolder || ''
   const moveContext = { emailIds, targetFolder, sourceFolder }
@@ -22,13 +39,15 @@ export const handleMoveEmails = async (ctx: GraphContext, args: any): Promise<an
     return errorText('Target folder name is required.')
   }
 
+  const ids = idList(emailIds)
+  if (ids.length > MAX_MOVE_MESSAGES) {
+    return errorText(
+      `${ids.length} messages given; a call moves at most ${MAX_MOVE_MESSAGES} messages. Move them in batches of up to ${MAX_MOVE_MESSAGES}.`
+    )
+  }
+
   try {
     const accessToken = await ctx.ensureAuthenticated()
-
-    const ids = emailIds
-      .split(',')
-      .map((id: string) => id.trim())
-      .filter((id: string) => id)
 
     if (ids.length === 0) {
       return errorText('No valid email IDs provided.')
@@ -71,7 +90,13 @@ interface MoveResult {
   success: boolean
   message: string
   refused?: Exclude<Awaited<ReturnType<typeof guardWrite>>, null>
-  results?: { successful: string[]; failed: { id: string; error: string }[] }
+}
+
+interface MoveOutcome {
+  id: string
+  ok: boolean
+  newId?: string
+  error?: string
 }
 
 const moveEmailsToFolder = async (
@@ -107,21 +132,23 @@ const moveEmailsToFolder = async (
   })
   if (refused) return { success: false, message: '', refused }
 
-  const results = {
-    successful: [] as string[],
-    failed: [] as { id: string; error: string }[]
-  }
-
-  for (const emailId of emailIds) {
+  const outcomes = await mapLimit(emailIds, MOVE_CONCURRENCY, async (emailId): Promise<MoveOutcome> => {
     try {
-      await callGraphAPI(graphApiEndpoint, accessToken, 'POST', `me/messages/${encodeURIComponent(emailId)}/move`, {
-        destinationId: targetFolderId
-      })
-
-      results.successful.push(emailId)
+      const moved: any = await callGraphAPI(
+        graphApiEndpoint,
+        accessToken,
+        'POST',
+        `me/messages/${encodeURIComponent(emailId)}/move`,
+        { destinationId: targetFolderId }
+      )
+      return { id: emailId, ok: true, ...(moved?.id ? { newId: String(moved.id) } : {}) }
     } catch (error: any) {
-      results.failed.push({ id: emailId, error: error.message })
+      return { id: emailId, ok: false, error: error.message }
     }
+  })
+  const results = {
+    successful: outcomes.filter((o) => o.ok).map((o) => o.id),
+    failed: outcomes.filter((o) => !o.ok).map((o) => ({ id: o.id, error: String(o.error) }))
   }
 
   let message = ''
@@ -147,9 +174,17 @@ const moveEmailsToFolder = async (
     }
   }
 
+  const report = {
+    targetFolder: targetFolderName,
+    requested: emailIds.length,
+    moved: results.successful.length,
+    failed: results.failed.length,
+    results: outcomes
+  }
+  message += `\n\n${JSON.stringify(report, null, 2)}`
+
   return {
     success: results.successful.length > 0,
-    message,
-    results
+    message
   }
 }

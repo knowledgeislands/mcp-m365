@@ -13,6 +13,7 @@ import {
   handleListSearchFolders,
   handleMoveEmails,
   handleRenameFolder,
+  MAX_MOVE_MESSAGES,
   searchFolderListResultSchema
 } from '../../main/folder/index.js'
 import type { GraphContext } from '../../main/graph-client/index.js'
@@ -95,10 +96,18 @@ export const registerFolderTools = (server: McpServer, ctx: GraphContext): void 
   server.registerTool(
     'm365_email_messages_move',
     {
-      description: 'Moves emails from one folder to another',
+      description: `Moves up to ${MAX_MOVE_MESSAGES} emails to a folder in one call. Every message is checked against the protected list first, all or nothing; the moves then run four at a time, Graph's limit per mailbox, and the result reports each message with its new id or its error.`,
       inputSchema: z
         .object({
-          emailIds: z.string().min(1).max(8192).describe('Comma-separated list of email IDs to move'),
+          emailIds: z
+            .union([
+              z
+                .string()
+                .min(1)
+                .max(MAX_MOVE_MESSAGES * 256),
+              z.array(graphIdSchema).min(1).max(MAX_MOVE_MESSAGES)
+            ])
+            .describe(`IDs of the emails to move: a list, or a comma-separated string; at most ${MAX_MOVE_MESSAGES}`),
           targetFolder: z.string().describe('Folder path to move emails to'),
           sourceFolder: z.string().optional().describe('Optional source folder path (default is inbox)')
         })

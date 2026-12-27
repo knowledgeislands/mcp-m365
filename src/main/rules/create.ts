@@ -28,7 +28,7 @@ export const handleCreateRule = async (ctx: GraphContext, args: any): Promise<an
 
   if (!Object.keys(conditions).length) {
     return errorText(
-      'At least one condition is required. Specify fromAddresses, senderContains, containsSubject, hasAttachments, isMeetingRequest or isMeetingResponse.'
+      'At least one condition is required. Specify fromAddresses, senderContains, containsSubject, headerContains, hasAttachments, isMeetingRequest or isMeetingResponse.'
     )
   }
 

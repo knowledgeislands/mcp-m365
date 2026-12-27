@@ -2,11 +2,12 @@
  * List emails functionality
  */
 import { z } from 'zod'
-import { DEFAULT_LIST_SIZE, DEFAULT_PAGE_SIZE, EMAIL_SELECT_FIELDS, MAX_RESULT_COUNT } from '../../config/index.js'
+import { DEFAULT_LIST_SIZE, DEFAULT_PAGE_SIZE, MAX_RESULT_COUNT } from '../../config/index.js'
 import { AUTH_REQUIRED_MESSAGE } from '../../utils/errors.js'
 import { callGraphAPIPaginated, type GraphContext } from '../graph-client/index.js'
 import { emailItemSchema, flagMarker } from './flag.js'
 import { resolveFolderPath } from './folder-utils.js'
+import { categoriesLine, listingFields, listingItems } from './listing.js'
 
 /**
  * Shape of the `structuredContent` returned by `handleListEmails`, and (via the
@@ -24,6 +25,7 @@ export const emailListResultSchema = z
     returnedCount: z.number().optional(),
     totalMatching: z.number().nullable().optional(),
     includeCount: z.boolean().optional(),
+    headersOnly: z.boolean().optional(),
     items: z.array(emailItemSchema).optional()
   })
   .loose()
@@ -36,6 +38,7 @@ export const handleListEmails = async (ctx: GraphContext, args: any): Promise<an
   const folderRef = folderId ? `folderId:${folderId}` : folder
   const requestedCount = Math.max(1, Math.min(args.count || DEFAULT_LIST_SIZE, MAX_RESULT_COUNT))
   const includeCount = args.includeCount === true
+  const headersOnly = args.headersOnly === true
   const listContext = {
     folder,
     folderId,
@@ -55,7 +58,7 @@ export const handleListEmails = async (ctx: GraphContext, args: any): Promise<an
     const queryParams: Record<string, any> = {
       $top: Math.min(DEFAULT_PAGE_SIZE, requestedCount),
       $orderby: 'receivedDateTime desc',
-      $select: EMAIL_SELECT_FIELDS
+      $select: listingFields(headersOnly)
     }
 
     if (includeCount) {
@@ -89,7 +92,7 @@ export const handleListEmails = async (ctx: GraphContext, args: any): Promise<an
         const sender = email.from ? email.from.emailAddress : { name: 'Unknown', address: 'unknown' }
         const date = new Date(email.receivedDateTime).toLocaleString()
         const readStatus = `${email.isRead ? '' : '[UNREAD] '}${flagMarker(email)}`
-        return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\nID: ${email.id}\n`
+        return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\n${categoriesLine(email)}ID: ${email.id}\n`
       })
       .join('\n')
 
@@ -105,7 +108,8 @@ export const handleListEmails = async (ctx: GraphContext, args: any): Promise<an
       returnedCount: response.value.length,
       totalMatching: includeCount && Number.isFinite(response['@odata.count']) ? response['@odata.count'] : null,
       includeCount,
-      items: response.value
+      ...(headersOnly ? { headersOnly } : {}),
+      items: listingItems(response.value, headersOnly)
     })
   } catch (error: any) {
     if (error.message === 'Authentication required') {

@@ -38,10 +38,11 @@ export const flagMarker = (message: any): string => {
 
 /**
  * One raw Graph message in a list or search result. Permissive like the rest of
- * the item, but it names `flag` so the output schema says where the status is.
+ * the item, but it names `flag` and `categories` so the output schema says where they are.
  */
 export const emailItemSchema = z
   .object({
+    categories: z.array(z.string()).optional().describe('The Outlook categories the message carries.'),
     flag: z
       .object({
         flagStatus: z.string().optional().describe('Graph followupFlagStatus: flagged, complete or notFlagged.'),

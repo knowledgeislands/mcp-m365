@@ -477,6 +477,18 @@ describe('handleCreateRule: native Outlook rule fields', () => {
     })
   })
 
+  it('sends a header condition and a header exception, for bulk mail by its List-Unsubscribe header', async () => {
+    const { r, rule } = await create({
+      name: 'Bulk',
+      headerContains: [' List-Unsubscribe ', ''],
+      markAsRead: true,
+      exceptions: { headerContains: ['X-Keep'] }
+    })
+    expect(r.content[0].text).toMatch(/Successfully created rule "Bulk"/)
+    expect(rule.conditions).toEqual({ headerContains: ['List-Unsubscribe'] })
+    expect(rule.exceptions).toEqual({ headerContains: ['X-Keep'] })
+  })
+
   it('creates a rule whose only action is to stop later rules', async () => {
     const { r, rule } = await create({ name: 'Stop', isMeetingRequest: true, stopProcessingRules: true })
     expect(r.content[0].text).toMatch(/Successfully created rule "Stop"/)
@@ -501,7 +513,8 @@ describe('handleCreateRule: native Outlook rule fields', () => {
   it.each([
     ['empty sender text', { senderContains: [' '] }],
     ['an empty subject list', { containsSubject: [] }],
-    ['false meeting flags', { isMeetingRequest: false, isMeetingResponse: false }]
+    ['false meeting flags', { isMeetingRequest: false, isMeetingResponse: false }],
+    ['empty header text', { headerContains: [' '] }]
   ])('refuses %s as the only condition', async (_label, extra) => {
     const r = await handleCreateRule(ctx, { name: 'R', markAsRead: true, ...extra })
     expect(r.content[0].text).toMatch(/At least one condition/)
@@ -530,13 +543,15 @@ describe('handleListRules: native Outlook rule fields', () => {
             senderContains: ['example.com', 'example.org'],
             subjectContains: ['code', 'verify'],
             isMeetingRequest: true,
-            isMeetingResponse: true
+            isMeetingResponse: true,
+            headerContains: ['List-Unsubscribe']
           },
           actions: { assignCategories: ['Legal', 'Kind/News'], stopProcessingRules: true },
           exceptions: {
             fromAddresses: [{ emailAddress: { address: 'a@example.com' } }],
             senderContains: ['keep.example.com'],
             subjectContains: ['invoice'],
+            headerContains: ['X-Keep'],
             isMeetingRequest: true,
             isMeetingResponse: true
           }
@@ -545,11 +560,11 @@ describe('handleListRules: native Outlook rule fields', () => {
     })
     const text = (await handleListRules(ctx, { includeDetails: true })).content[0].text
     expect(text).toContain(
-      'Conditions: Sender contains: "example.com", "example.org"; Subject contains: "code", "verify"; Meeting request; Meeting response'
+      'Conditions: Sender contains: "example.com", "example.org"; Subject contains: "code", "verify"; Header contains: "List-Unsubscribe"; Meeting request; Meeting response'
     )
     expect(text).toContain('Actions: Assign categories: Legal, Kind/News; Stop processing more rules')
     expect(text).toContain(
-      'Exceptions: From: a@example.com; Sender contains: "keep.example.com"; Subject contains: "invoice"; Meeting request; Meeting response'
+      'Exceptions: From: a@example.com; Sender contains: "keep.example.com"; Subject contains: "invoice"; Header contains: "X-Keep"; Meeting request; Meeting response'
     )
   })
 

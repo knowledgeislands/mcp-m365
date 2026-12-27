@@ -4,6 +4,17 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+
+- Header conditions on rules: `m365_email_rule_create` and `m365_email_rule_update` take `headerContains`, Graph's `headerContains` predicate, as a condition and in `exceptions`, so a rule can catch bulk mail by its `List-Unsubscribe` header. On update it merges like the other list fields, and an empty list clears it. `m365_email_rules_list` with `includeDetails` shows it as `Header contains:`.
+- Headers-only listing: `m365_email_messages_list` and `m365_email_messages_search` take `headersOnly`, which leaves `bodyPreview` out of the Graph `$select` and drops any body field from the result, for legal mail.
+- Categories on listings: list and search select each message's `categories`, return them in `structuredContent` and show a `Categories:` line in the text; the output schemas name them.
+- `m365_email_sender_domains_count`: counts the messages in one folder by sender domain, with the distinct senders at each, optionally narrowed by the terms search takes. It selects only `from`, returns domains rather than addresses, and scans up to 1,000 messages.
+
+### Changed
+
+- `m365_email_messages_move` moves up to 200 messages a call, given as a list or a comma-separated string, with repeats dropped. Every message is still checked against the protected list before any moves; the moves then run four at a time, Graph's per-mailbox limit, and the result reports each message with its new id or its error.
+
 ## [0.13.0] - 2026-12-27
 
 ### Added

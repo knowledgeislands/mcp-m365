@@ -24,9 +24,11 @@ const FIELDS = {
   containsSubject: ['sign-in code', 'verification'],
   isMeetingRequest: true,
   isMeetingResponse: false,
+  headerContains: ['List-Unsubscribe'],
   stopProcessingRules: true,
   categories: ['Legal'],
   exceptions: {
+    headerContains: ['X-Keep'],
     senderContains: ['keep.example.com'],
     subjectContains: ['invoice'],
     isMeetingRequest: true,
@@ -40,7 +42,7 @@ describe.each([
 ])('%s', (tool, base) => {
   const schema = () => schemas().get(tool) as z.ZodType
 
-  it('accepts sender text, a subject list, meeting conditions, stopping, categories and exceptions', () => {
+  it('accepts sender and header text, a subject list, meeting conditions, stopping, categories and exceptions', () => {
     expect(schema().safeParse({ ...base, ...FIELDS }).success).toBe(true)
   })
 
@@ -52,7 +54,9 @@ describe.each([
     ['an unknown exception field', { exceptions: { fromAddresses: 'a@example.com' } }],
     ['a sending action', { forwardTo: ['a@example.com'] }],
     ['a sender text that is not a list', { senderContains: 'example.com' }],
-    ['an empty sender text', { senderContains: [''] }]
+    ['an empty sender text', { senderContains: [''] }],
+    ['a header text that is not a list', { headerContains: 'List-Unsubscribe' }],
+    ['an empty header exception', { exceptions: { headerContains: [''] } }]
   ])('refuses %s', (_label, extra) => {
     expect(schema().safeParse({ ...base, ...extra }).success).toBe(false)
   })

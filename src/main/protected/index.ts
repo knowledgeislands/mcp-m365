@@ -21,6 +21,7 @@
 import fs from 'node:fs'
 import { parse } from 'smol-toml'
 import { z } from 'zod'
+import { mapLimit } from '../../utils/map-limit.js'
 import { getAllFolders } from '../email/folder-utils.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
 
@@ -275,19 +276,6 @@ interface Hit {
 
 /** Parallel message lookups: Graph allows 4 concurrent requests per mailbox, and one more is throttled. The Graph client also caps the mailbox at 4 across all callers. */
 export const LOOKUP_CONCURRENCY = 4
-
-const mapLimit = async <T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> => {
-  const out: R[] = new Array(items.length)
-  let next = 0
-  const worker = async () => {
-    while (next < items.length) {
-      const i = next++
-      out[i] = await fn(items[i] as T)
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return out
-}
 
 /** The protected targets among `targets`, reading each message's folder and categories from Graph. */
 export const findHits = async (

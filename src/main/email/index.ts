@@ -35,3 +35,4 @@ export { type EmailListResult, emailListResultSchema, handleListEmails } from '.
 export { handleMarkAsRead } from './mark-as-read.js'
 export { handleReadEmail } from './read.js'
 export { type EmailSearchResult, emailSearchResultSchema, handleSearchEmails } from './search.js'
+export { countByDomain, domainOf, handleCountSenderDomains, senderDomainsResultSchema } from './sender-domains.js'

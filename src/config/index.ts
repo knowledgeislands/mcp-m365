@@ -79,7 +79,10 @@ export const M365_DEFAULT_SCOPES = [
 export const GRAPH_API_ENDPOINT = 'https://graph.microsoft.com/v1.0/'
 
 export const EMAIL_SELECT_FIELDS =
-  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,hasAttachments,importance,isRead,flag'
+  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,hasAttachments,importance,isRead,flag,categories'
+/** The list and search fields with no body preview or body, for `headersOnly`. */
+export const EMAIL_HEADER_FIELDS =
+  'id,subject,from,toRecipients,ccRecipients,receivedDateTime,hasAttachments,importance,isRead,flag,categories'
 export const EMAIL_DETAIL_FIELDS =
   'id,subject,from,toRecipients,ccRecipients,bccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,importance,isRead,flag,internetMessageHeaders'
 

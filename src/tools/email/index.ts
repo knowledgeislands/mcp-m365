@@ -12,6 +12,7 @@ import {
   emailListResultSchema,
   emailSearchResultSchema,
   handleCategoriseMessages,
+  handleCountSenderDomains,
   handleCreateCategory,
   handleDeleteEmail,
   handleDraftAction,
@@ -25,12 +26,20 @@ import {
   handleReadEmail,
   handleSearchEmails,
   handleUpdateCategory,
-  inlineAttachmentsSchema
+  inlineAttachmentsSchema,
+  senderDomainsResultSchema
 } from '../../main/email/index.js'
 import type { GraphContext } from '../../main/graph-client/index.js'
 import { handleListProtected, protectedListOutputSchema } from '../../main/protected/index.js'
 import { DESTRUCTIVE_REMOTE, READ_ONLY_REMOTE, WRITE_IDEMPOTENT_REMOTE, WRITE_REMOTE } from '../../utils/annotations.js'
 import { graphIdSchema } from '../../utils/odata-helpers.js'
+
+const headersOnlyField = z
+  .boolean()
+  .optional()
+  .describe(
+    'Return headers only: Graph is asked for no body preview or body, and none is returned. For privileged or legal mail. Default: false'
+  )
 
 const draftActionOutput = z
   .object({
@@ -294,7 +303,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_list',
     {
       description:
-        "Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set.",
+        "Lists recent emails from your inbox. Each item carries its categories and Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set. With headersOnly, no body preview is read or returned.",
       inputSchema: z
         .object({
           folder: z
@@ -318,7 +327,8 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
           includeCount: z
             .boolean()
             .optional()
-            .describe('Include total matching count from Microsoft Graph (@odata.count). Default: false')
+            .describe('Include total matching count from Microsoft Graph (@odata.count). Default: false'),
+          headersOnly: headersOnlyField
         })
         .strict(),
       outputSchema: emailListResultSchema,
@@ -331,7 +341,7 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_messages_search',
     {
       description:
-        "Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set.",
+        "Search for emails. Every term given is applied together as one Microsoft Graph search; a term is never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other mail. With only flags and dates, a Graph filter is used instead. Each item carries its categories and Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where set. With headersOnly, no body preview is read or returned.",
       inputSchema: z
         .object({
           query: z
@@ -370,7 +380,8 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
             .positive()
             .max(1000)
             .optional()
-            .describe('Number of results to return (default: 10, max: 1000)')
+            .describe('Number of results to return (default: 10, max: 1000)'),
+          headersOnly: headersOnlyField
         })
         .strict(),
       outputSchema: emailSearchResultSchema,
@@ -389,5 +400,43 @@ export const registerEmailTools = (server: McpServer, ctx: GraphContext): void =
       annotations: READ_ONLY_REMOTE
     },
     () => handleListProtected(ctx)
+  )
+
+  server.registerTool(
+    'm365_email_sender_domains_count',
+    {
+      description:
+        'Counts the messages in one folder by sender domain, most first, with the distinct senders at each, optionally narrowed by the terms m365_email_messages_search takes. Reads only each sender, never a subject or body, and returns domains rather than addresses. Scans up to count messages (default and max 1000) and says when it stopped at that limit.',
+      inputSchema: z
+        .object({
+          folder: z
+            .string()
+            .max(1024)
+            .optional()
+            .describe(
+              "Folder to count: a well-known name like 'inbox' or a full path like 'Top/Sub' (default: 'inbox')"
+            ),
+          folderId: graphIdSchema.optional().describe('Explicit Graph folder ID, used instead of folder'),
+          query: z.string().optional().describe('Free text or KQL, as in m365_email_messages_search'),
+          from: z.string().optional().describe('Sender address or name (matched as a phrase)'),
+          to: z.string().optional().describe('Address or name in the To field (matched as a phrase)'),
+          subject: z.string().optional().describe('Words in the subject (matched as a phrase)'),
+          hasAttachments: z.boolean().optional().describe('Count only emails with attachments'),
+          unreadOnly: z.boolean().optional().describe('Count only unread emails'),
+          receivedAfter: z.string().optional().describe('Count emails received on or after this ISO 8601 timestamp'),
+          receivedBefore: z.string().optional().describe('Count emails received on or before this ISO 8601 timestamp'),
+          count: z
+            .number()
+            .int()
+            .positive()
+            .max(1000)
+            .optional()
+            .describe('Most messages to scan (default and max: 1000)')
+        })
+        .strict(),
+      outputSchema: senderDomainsResultSchema,
+      annotations: READ_ONLY_REMOTE
+    },
+    (args) => handleCountSenderDomains(ctx, args)
   )
 }

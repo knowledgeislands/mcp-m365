@@ -9,6 +9,7 @@ import { errorText } from '../../utils/results.js'
 import { callGraphAPIPaginated, type GraphContext } from '../graph-client/index.js'
 import { emailItemSchema, flagMarker } from './flag.js'
 import { resolveFolderPath } from './folder-utils.js'
+import { categoriesLine, listingFields, listingItems } from './listing.js'
 
 /**
  * Shape of the `structuredContent` returned by `handleSearchEmails`, and (via
@@ -26,6 +27,7 @@ export const emailSearchResultSchema = z
     search: z.string().optional(),
     originalTerms: z.record(z.string(), z.any()).optional(),
     filters: z.record(z.string(), z.any()).optional(),
+    headersOnly: z.boolean().optional(),
     items: z.array(emailItemSchema).optional()
   })
   .loose()
@@ -42,6 +44,7 @@ export const handleSearchEmails = async (ctx: GraphContext, args: any): Promise<
   const subject = args.subject || ''
   const hasAttachments = args.hasAttachments
   const unreadOnly = args.unreadOnly
+  const headersOnly = args.headersOnly === true
   let receivedAfter: string
   let receivedBefore: string
   try {
@@ -67,7 +70,12 @@ export const handleSearchEmails = async (ctx: GraphContext, args: any): Promise<
   const filterTerms = { hasAttachments, unreadOnly, receivedAfter, receivedBefore }
   let params: Record<string, any>
   try {
-    params = buildSearchParams(searchTerms, filterTerms, Math.min(DEFAULT_PAGE_SIZE, requestedCount))
+    params = buildSearchParams(
+      searchTerms,
+      filterTerms,
+      Math.min(DEFAULT_PAGE_SIZE, requestedCount),
+      listingFields(headersOnly)
+    )
   } catch (error: any) {
     return errorText(`Error searching emails: ${error.message}`)
   }
@@ -90,7 +98,7 @@ export const handleSearchEmails = async (ctx: GraphContext, args: any): Promise<
     )
     response._searchInfo = { ...response._searchInfo, folder, folderId }
 
-    return formatSearchResults(response)
+    return formatSearchResults(response, headersOnly)
   } catch (error: any) {
     if (error.message === 'Authentication required') {
       return {
@@ -144,7 +152,7 @@ const formatSearchError = (error: any, context: any): string => {
   return lines.join('\n')
 }
 
-const normalizeDateFilterValue = (value: any): string => {
+export const normalizeDateFilterValue = (value: any): string => {
   if (!value) return ''
 
   const parsed = new Date(value)
@@ -195,10 +203,15 @@ const PROPERTY_TERMS = [
  * The Graph parameters for a search. Throws when a supplied term has nothing
  * left to search on once cleaned, rather than quietly searching without it.
  */
-export const buildSearchParams = (searchTerms: any, filterTerms: any, count: number): Record<string, any> => {
+export const buildSearchParams = (
+  searchTerms: any,
+  filterTerms: any,
+  count: number,
+  select: string = EMAIL_SELECT_FIELDS
+): Record<string, any> => {
   const params: Record<string, any> = {
     $top: count,
-    $select: EMAIL_SELECT_FIELDS
+    $select: select
   }
 
   const kqlTerms: string[] = []
@@ -282,7 +295,7 @@ const kqlTimestamp = (value: string): string => new Date(value).toISOString().re
  * Exported for direct testing of the robustness guards: an externally shaped
  * response without `_searchInfo` or its `strategies` array must not throw.
  */
-export const formatSearchResults = (response: any): any => {
+export const formatSearchResults = (response: any, headersOnly = false): any => {
   const info = response._searchInfo ?? { strategies: [], errors: [], originalTerms: {}, filterTerms: {} }
   const strategies: string[] = Array.isArray(info.strategies) ? info.strategies : []
 
@@ -308,7 +321,7 @@ export const formatSearchResults = (response: any): any => {
       const date = new Date(email.receivedDateTime).toLocaleString()
       const readStatus = `${email.isRead ? '' : '[UNREAD] '}${flagMarker(email)}`
 
-      return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\nID: ${email.id}\n`
+      return `${index + 1}. ${readStatus}${date} - From: ${sender.name} (${sender.address})\nSubject: ${email.subject}\n${categoriesLine(email)}ID: ${email.id}\n`
     })
     .join('\n')
 
@@ -323,7 +336,8 @@ export const formatSearchResults = (response: any): any => {
       ...searched,
       originalTerms: info.originalTerms,
       filters: info.filterTerms,
-      items: response.value
+      ...(headersOnly ? { headersOnly } : {}),
+      items: listingItems(response.value, headersOnly)
     }
   )
 }

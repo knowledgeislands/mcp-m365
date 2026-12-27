@@ -23,8 +23,9 @@ const textList = z.array(z.string().min(1).max(255)).max(100)
 
 /**
  * The Graph messageRule fields a native Outlook rule needs beyond addresses,
- * subject and attachments: sender text such as a domain, meeting mail,
- * exceptions, categories and stopping later rules. Shared by create and update.
+ * subject and attachments: sender text such as a domain, header text such as
+ * List-Unsubscribe, meeting mail, exceptions, categories and stopping later
+ * rules. Shared by create and update.
  */
 const nativeRuleFields = {
   senderContains: textList
@@ -34,6 +35,9 @@ const nativeRuleFields = {
     .union([z.string(), textList])
     .optional()
     .describe('Subject text the email must contain: one string, or a list of which any one matches'),
+  headerContains: textList
+    .optional()
+    .describe('Match when the message headers contain any of these strings, such as "List-Unsubscribe" for bulk mail'),
   isMeetingRequest: z.boolean().optional().describe('Match meeting requests'),
   isMeetingResponse: z.boolean().optional().describe('Match meeting responses'),
   categories: z.array(z.string().min(1).max(255)).max(25).optional().describe('Categories to assign'),
@@ -45,6 +49,7 @@ const nativeRuleFields = {
     .object({
       senderContains: textList.optional().describe('Skip mail whose sender address contains any of these strings'),
       subjectContains: textList.optional().describe('Skip mail whose subject contains any of these strings'),
+      headerContains: textList.optional().describe('Skip mail whose headers contain any of these strings'),
       isMeetingRequest: z.boolean().optional().describe('Skip meeting requests'),
       isMeetingResponse: z.boolean().optional().describe('Skip meeting responses')
     })
@@ -58,7 +63,7 @@ export const registerRulesTools = (server: McpServer, ctx: GraphContext): void =
     'm365_email_rule_create',
     {
       description:
-        'Creates an inbox rule. Conditions match sender addresses or sender text such as a domain, subject text, attachments or meeting mail; exceptions skip mail the same way; actions move, mark read, assign categories or stop later rules. Refused when the rule names a protected folder or category.',
+        'Creates an inbox rule. Conditions match sender addresses or sender text such as a domain, subject text, header text such as List-Unsubscribe, attachments or meeting mail; exceptions skip mail the same way; actions move, mark read, assign categories or stop later rules. Refused when the rule names a protected folder or category.',
       inputSchema: z
         .object({
           name: z.string().describe('Name of the rule to create'),
