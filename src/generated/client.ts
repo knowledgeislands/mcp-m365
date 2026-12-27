@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Generated on 2026-12-27T18:40:51.732Z by @knowledgeislands/mcp-m365@0.14.0
+// Generated on 2026-12-27T18:51:51.025Z by @knowledgeislands/mcp-m365@0.15.0
 // Server: hnr-mcp-m365
 // Source: /Users/krisbrown/.mcporter/mcporter.json
 // Transport: STDIO /Users/krisbrown/.local/share/mise/shims/node /Users/krisbrown/kis/ki/mcp-m365/dist/mcp-server/index.js
@@ -261,9 +261,12 @@ export interface HnrMcpM365Tools {
 
   /**
    * Counts the messages in one folder by sender domain, most first, with the distinct senders at each,
-   * optionally narrowed by the terms m365_email_messages_search takes. Reads only each sender, never a
-   * subject or body, and returns domains rather than addresses. Scans up to count messages (default and
-   * max 1000) and says when it stopped at that limit.
+   * optionally narrowed by the terms m365_email_messages_search takes. With headerContains, also counts
+   * per domain the messages whose headers contain any of the strings (as the rule predicate does, e.g.
+   * "List-Unsubscribe" for bulk mail) and those whose headers do not. Reads only each sender, its
+   * received time and, for headerContains, its headers; never returns a subject, body, preview, address
+   * or header value. Scans up to count messages (default and max 1000) and says when it stopped at that
+   * limit.
    *
    * @param folder? Folder to count: a well-known name like 'inbox' or a full path like 'Top/Sub'
    *                (default: 'inbox')
@@ -276,10 +279,12 @@ export interface HnrMcpM365Tools {
    * @param unreadOnly? Count only unread emails
    * @param receivedAfter? Count emails received on or after this ISO 8601 timestamp
    * @param receivedBefore? Count emails received on or before this ISO 8601 timestamp
+   * @param headerContains? Also count, per domain, messages whose headers (name or value) contain any of
+   *                        these strings, case-insensitively, such as "List-Unsubscribe"
    * @param count? Most messages to scan (default and max: 1000)
    */
   m365_email_sender_domains_count(params?: { folder?: string; folderId?: string; query?: string; from?: string; to?: string }): Promise<CallResult>;
-  // optional (6): subject, hasAttachments, unreadOnly, receivedAfter, receivedBefore, ...
+  // optional (7): subject, hasAttachments, unreadOnly, receivedAfter, receivedBefore, ...
 
   /**
    * Creates a new mail folder
