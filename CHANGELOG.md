@@ -4,6 +4,8 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-27
+
 ### Added
 
 - Header conditions on rules: `m365_email_rule_create` and `m365_email_rule_update` take `headerContains`, Graph's `headerContains` predicate, as a condition and in `exceptions`, so a rule can catch bulk mail by its `List-Unsubscribe` header. On update it merges like the other list fields, and an empty list clears it. `m365_email_rules_list` with `includeDetails` shows it as `Header contains:`.

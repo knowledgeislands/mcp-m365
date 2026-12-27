@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Generated on 2026-12-27T13:22:49.285Z by @knowledgeislands/mcp-m365@0.13.0
+// Generated on 2026-12-27T18:40:51.732Z by @knowledgeislands/mcp-m365@0.14.0
 // Server: hnr-mcp-m365
 // Source: /Users/krisbrown/.mcporter/mcporter.json
 // Transport: STDIO /Users/krisbrown/.local/share/mise/shims/node /Users/krisbrown/kis/ki/mcp-m365/dist/mcp-server/index.js
@@ -209,8 +209,9 @@ export interface HnrMcpM365Tools {
   m365_email_messages_delta(params?: { folder?: string; deltaLink?: string /* Uri */ }): Promise<CallResult>;
 
   /**
-   * Lists recent emails from your inbox. Each item carries Graph's follow-up flag, whose flagStatus is
-   * flagged, complete or notFlagged, with dueDateTime and completedDateTime where set.
+   * Lists recent emails from your inbox. Each item carries its categories and Graph's follow-up flag,
+   * whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime where
+   * set. With headersOnly, no body preview is read or returned.
    *
    * @param folder? Email folder to list. Use well-known names like 'inbox' or a full custom path like
    *                'Top/Sub' (default: 'inbox')
@@ -219,15 +220,17 @@ export interface HnrMcpM365Tools {
    * @param count? Number of emails to retrieve (default: 10, max: 1000)
    * @param includeCount? Include total matching count from Microsoft Graph (@odata.count). Default:
    *                      false
+   * @param headersOnly? Return headers only: Graph is asked for no body preview or body, and none is
+   *                     returned. For privileged or legal mail. Default: false
    */
-  m365_email_messages_list(params?: { folder?: string; folderId?: string; count?: number; includeCount?: boolean }): Promise<CallResult>;
+  m365_email_messages_list(params?: { folder?: string; folderId?: string; count?: number; includeCount?: boolean; headersOnly?: boolean }): Promise<CallResult>;
 
   /**
    * Search for emails. Every term given is applied together as one Microsoft Graph search; a term is
    * never dropped or relaxed, and a query Graph rejects is returned as an error rather than as other
-   * mail. With only flags and dates, a Graph filter is used instead. Each item carries Graph's follow-up
-   * flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime and completedDateTime
-   * where set.
+   * mail. With only flags and dates, a Graph filter is used instead. Each item carries its categories
+   * and Graph's follow-up flag, whose flagStatus is flagged, complete or notFlagged, with dueDateTime
+   * and completedDateTime where set. With headersOnly, no body preview is read or returned.
    *
    * @param query? Free text or KQL (for example `invoice OR receipt`), applied as written alongside the
    *               other terms
@@ -243,9 +246,11 @@ export interface HnrMcpM365Tools {
    * @param receivedAfter? Filter to emails received on or after this ISO 8601 timestamp
    * @param receivedBefore? Filter to emails received on or before this ISO 8601 timestamp
    * @param count? Number of results to return (default: 10, max: 1000)
+   * @param headersOnly? Return headers only: Graph is asked for no body preview or body, and none is
+   *                     returned. For privileged or legal mail. Default: false
    */
   m365_email_messages_search(params?: { query?: string; folder?: string; folderId?: string; from?: string; to?: string }): Promise<CallResult>;
-  // optional (6): subject, hasAttachments, unreadOnly, receivedAfter, receivedBefore, ...
+  // optional (7): subject, hasAttachments, unreadOnly, receivedAfter, receivedBefore, ...
 
   /**
    * Lists the protected list: the folders and categories no write tool will change, the file it comes
@@ -253,6 +258,28 @@ export interface HnrMcpM365Tools {
    * is changed only by editing the file.
    */
   m365_email_protected_list(params?: Record<string, never>): Promise<CallResult>;
+
+  /**
+   * Counts the messages in one folder by sender domain, most first, with the distinct senders at each,
+   * optionally narrowed by the terms m365_email_messages_search takes. Reads only each sender, never a
+   * subject or body, and returns domains rather than addresses. Scans up to count messages (default and
+   * max 1000) and says when it stopped at that limit.
+   *
+   * @param folder? Folder to count: a well-known name like 'inbox' or a full path like 'Top/Sub'
+   *                (default: 'inbox')
+   * @param folderId? Explicit Graph folder ID, used instead of folder
+   * @param query? Free text or KQL, as in m365_email_messages_search
+   * @param from? Sender address or name (matched as a phrase)
+   * @param to? Address or name in the To field (matched as a phrase)
+   * @param subject? Words in the subject (matched as a phrase)
+   * @param hasAttachments? Count only emails with attachments
+   * @param unreadOnly? Count only unread emails
+   * @param receivedAfter? Count emails received on or after this ISO 8601 timestamp
+   * @param receivedBefore? Count emails received on or before this ISO 8601 timestamp
+   * @param count? Most messages to scan (default and max: 1000)
+   */
+  m365_email_sender_domains_count(params?: { folder?: string; folderId?: string; query?: string; from?: string; to?: string }): Promise<CallResult>;
+  // optional (6): subject, hasAttachments, unreadOnly, receivedAfter, receivedBefore, ...
 
   /**
    * Creates a new mail folder
@@ -287,13 +314,15 @@ export interface HnrMcpM365Tools {
   m365_email_folders_list(params?: { includeItemCounts?: boolean; includeChildren?: boolean }): Promise<CallResult>;
 
   /**
-   * Moves emails from one folder to another
+   * Moves up to 200 emails to a folder in one call. Every message is checked against the protected list
+   * first, all or nothing; the moves then run four at a time, Graph's limit per mailbox, and the result
+   * reports each message with its new id or its error.
    *
-   * @param emailIds Comma-separated list of email IDs to move
+   * @param emailIds IDs of the emails to move: a list, or a comma-separated string; at most 200
    * @param targetFolder Folder path to move emails to
    * @param sourceFolder? Optional source folder path (default is inbox)
    */
-  m365_email_messages_move(params: { emailIds: string; targetFolder: string; sourceFolder?: string }): Promise<CallResult>;
+  m365_email_messages_move(params: { emailIds: unknown; targetFolder: string; sourceFolder?: string }): Promise<CallResult>;
 
   /**
    * Creates a mail search folder: a saved search shown as a folder, which holds no mail of its own. Give
@@ -404,8 +433,9 @@ export interface HnrMcpM365Tools {
 
   /**
    * Creates an inbox rule. Conditions match sender addresses or sender text such as a domain, subject
-   * text, attachments or meeting mail; exceptions skip mail the same way; actions move, mark read,
-   * assign categories or stop later rules. Refused when the rule names a protected folder or category.
+   * text, header text such as List-Unsubscribe, attachments or meeting mail; exceptions skip mail the
+   * same way; actions move, mark read, assign categories or stop later rules. Refused when the rule
+   * names a protected folder or category.
    *
    * @param name Name of the rule to create
    * @param fromAddresses? Comma-separated list of sender email addresses for the rule
@@ -414,6 +444,8 @@ export interface HnrMcpM365Tools {
    *                        domain: ["example.com"]
    * @param containsSubject? Subject text the email must contain: one string, or a list of which any one
    *                         matches
+   * @param headerContains? Match when the message headers contain any of these strings, such as
+   *                        "List-Unsubscribe" for bulk mail
    * @param isMeetingRequest? Match meeting requests
    * @param isMeetingResponse? Match meeting responses
    * @param categories? Categories to assign
@@ -427,7 +459,7 @@ export interface HnrMcpM365Tools {
    *                  rejects negative values.
    */
   m365_email_rule_create(params: { name: string; fromAddresses?: string; hasAttachments?: boolean; senderContains?: string[]; containsSubject?: unknown }): Promise<CallResult>;
-  // optional (9): isMeetingRequest, isMeetingResponse, categories, stopProcessingRules, exceptions, ...
+  // optional (10): headerContains, isMeetingRequest, isMeetingResponse, categories, stopProcessingRules, ...
 
   /**
    * Deletes an inbox rule. Refused when the rule touches a protected folder or category. Preview by
@@ -458,6 +490,8 @@ export interface HnrMcpM365Tools {
    *                        domain: ["example.com"]
    * @param containsSubject? Subject text the email must contain: one string, or a list of which any one
    *                         matches
+   * @param headerContains? Match when the message headers contain any of these strings, such as
+   *                        "List-Unsubscribe" for bulk mail
    * @param isMeetingRequest? Match meeting requests
    * @param isMeetingResponse? Match meeting responses
    * @param categories? Categories to assign
@@ -467,7 +501,7 @@ export interface HnrMcpM365Tools {
    * @param dry_run? Preview only by default; pass false to update the rule
    */
   m365_email_rule_update(params?: { ruleId?: string; ruleName?: string; name?: string; isEnabled?: boolean; sequence?: number }): Promise<CallResult>;
-  // optional (12): fromAddresses, hasAttachments, moveToFolder, markAsRead, senderContains, ...
+  // optional (13): fromAddresses, hasAttachments, moveToFolder, markAsRead, senderContains, ...
 
   /**
    * Lists inbox rules in your Outlook account; with includeDetails, each rule's conditions, exceptions
@@ -681,6 +715,10 @@ export async function createHnrMcpM365Client(options: CreateClientOptions = {}):
 
     async m365_email_protected_list(params) {
       return tools.m365_email_protected_list(params === undefined ? {} : params);
+    },
+
+    async m365_email_sender_domains_count(params) {
+      return tools.m365_email_sender_domains_count(params === undefined ? {} : params);
     },
 
     async m365_email_folder_create(params) {
