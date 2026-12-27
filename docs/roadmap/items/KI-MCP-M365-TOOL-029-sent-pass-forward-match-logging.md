@@ -6,12 +6,13 @@ ki-project: m365-routing
 ki-priority: medium
 ki-size: m
 ki-assignee: work/ki.tools
-ki-status: triage
+ki-status: cancelled
+ki-resolution: returned
 ki-blocks: []
 ki-blocked-by: []
 ki-baseline-ref: null
 ki-created-at: 2026-12-03T07:44:00Z
-ki-updated-at: 2026-12-03T07:44:00Z
+ki-updated-at: 2026-12-27T13:18:02Z
 ---
 
 # KI-MCP-M365-TOOL-029: Sent pass and logging
@@ -32,6 +33,10 @@ Until the sent pass lands, hand passes keep Sent Items at zero. Once it lands, H
 
 - **In:** a sent pass over Sent Items that files sent mail to the archive matching its conversation's folder and removes sent meeting responses, leaving invitations and cancellations alone; forward-match logging, recording what the pass matches.
 - **Out:** the HNR rule lines themselves, which go through the routing queue; any mailbox, rule or credential change by capture.
+
+## Cancelled
+
+Returned to ideas: the idea now waits in Knowledge Islands' Harbour area, in the note Sent Pass and Logging.
 
 ## Discussion
 
