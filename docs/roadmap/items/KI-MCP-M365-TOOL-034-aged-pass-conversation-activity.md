@@ -30,11 +30,11 @@ Taking Wicket's recommendation (cairn.harbour [D12 on the HNR mailbox (70)](http
 
 Ferris verified the current behaviour on mcp-m365 0.12.0 on 9 December 2026:
 
-- the pass reads the named folder once and does not descend into its subfolders, which is [KI-MCP-M365-TOOL-030](KI-MCP-M365-TOOL-030-aged-pass-recursive-folder.md);
+- the pass reads the named folder once and does not descend into its subfolders;
 - `idle:Nd` counts Graph's last-modified time, which any change resets, filing included;
 - `age:Nd` counts from received time.
 
-H40 therefore matched nothing in the 3 December report run. Until both records land, Wicket sweeps concluded mail by hand.
+H40 therefore matched nothing in the 3 December report run. Until this record lands, Wicket sweeps concluded mail by hand.
 
 Aged pass, subfolders (folded in from KI-MCP-M365-TOOL-030). An aged rule can opt to include a named folder's subfolders, so one line such as H40 reaches every topic folder under `D12/04 Decide` without a line per topic, under the same engine guard in every subfolder. Wicket (cairn.harbour) ran Harbour's rule H40 in report mode through `m365_email_routing_aged` on mcp-m365 0.11.0 at about 08:56 UTC on 3 December 2026, recorded in ki-cairn-harbour `d12/h40-report-hnr-2026-12-03.md`. Graph accepted the path-named folder filter that KI-MCP-M365-TOOL-024 added, on both `D12/04 Decide` and `D12/04 Decide/5G-EMERGE`. But a `folder:` term reads exactly the folder it names, by full path, and does not walk its subfolders: `folder:"D12/04 Decide"` reads only mail sitting directly in Decide, not mail in `D12/04 Decide/<TOPIC>`. For H40 to reach topic mail it needs one rule line per topic subfolder, plus the line for Decide itself, and a new topic folder silently falls outside the rule until someone adds its line.
 
@@ -46,8 +46,8 @@ Aged pass, subfolders (folded in from KI-MCP-M365-TOOL-030). An aged rule can op
   - one extra read per distinct conversation per pass, cached within the pass;
   - the engine guard unchanged (read, unflagged, `move:` only, categories kept);
   - tool description, user guide, lint and tests updated.
+  - an opt-in on an aged rule to include a named folder's subfolders, each under the same engine guard;
 - **Out:**
-  - subfolder walking, which is KI-MCP-M365-TOOL-030;
   - Harbour's rule file and H40's line;
   - deleting mail;
   - any mailbox, rule or credential change by capture.
@@ -64,7 +64,7 @@ The full gate passes at 100% coverage. Tests prove the predicate measures from t
 
 ### Dependencies
 
-None blocks it. It pairs with KI-MCP-M365-TOOL-030, since Harbour's H40 needs both.
+None blocks it. Harbour's H40 needs both the conversation-age predicate and the subfolder opt-in, so they land together.
 
 ### Open questions
 
@@ -80,4 +80,4 @@ mcp-m365.
 
 ## Discussion
 
-Sized m on its own rather than s folded into KI-MCP-M365-TOOL-030, so each change is reviewed on its own. H40 needs both, so TOOL-030 moves out of triage with this record. A wrong move is undone by moving the mail back. **Rollout:** when both land, Wicket is told along the tree, and H40 runs in report mode before it runs live.
+The subfolder opt-in was once a record of its own, KI-MCP-M365-TOOL-030, kept apart so each change was reviewed on its own; it was folded in here in the 27 December 2026 consolidation (cairn.apex change 10), since H40 needs both, and each half still gets its own review step in the package. A wrong move is undone by moving the mail back. **Rollout:** when this lands, Wicket is told along the tree, and H40 runs in report mode before it runs live.
