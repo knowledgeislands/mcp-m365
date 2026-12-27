@@ -7,19 +7,12 @@ import { errorText } from '../../utils/results.js'
 import { getFolderIdByName } from '../folder/folder-utils.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
 import { guardWrite } from '../protected/index.js'
+import { conditionFields, exceptionFields, setOnly } from './fields.js'
 import { getInboxRules } from './list.js'
+import { ruleTargets } from './manage.js'
 
 export const handleCreateRule = async (ctx: GraphContext, args: any): Promise<any> => {
-  const {
-    name,
-    fromAddresses,
-    containsSubject,
-    hasAttachments,
-    moveToFolder,
-    markAsRead,
-    isEnabled = true,
-    sequence
-  } = args
+  const { name, moveToFolder, markAsRead, categories, stopProcessingRules, isEnabled = true, sequence } = args
 
   if (sequence !== undefined && (Number.isNaN(sequence) || sequence < 1)) {
     return errorText('Sequence must be a positive number greater than zero.')
@@ -29,15 +22,20 @@ export const handleCreateRule = async (ctx: GraphContext, args: any): Promise<an
     return errorText('Rule name is required.')
   }
 
-  const hasCondition = fromAddresses || containsSubject || hasAttachments === true
-  const hasAction = moveToFolder || markAsRead === true
+  const conditions = setOnly(conditionFields(args))
+  const exceptions = setOnly(exceptionFields(args.exceptions))
+  const hasAction = moveToFolder || markAsRead === true || stopProcessingRules === true || (categories?.length ?? 0) > 0
 
-  if (!hasCondition) {
-    return errorText('At least one condition is required. Specify fromAddresses, containsSubject, or hasAttachments.')
+  if (!Object.keys(conditions).length) {
+    return errorText(
+      'At least one condition is required. Specify fromAddresses, senderContains, containsSubject, hasAttachments, isMeetingRequest or isMeetingResponse.'
+    )
   }
 
   if (!hasAction) {
-    return errorText('At least one action is required. Specify moveToFolder or markAsRead.')
+    return errorText(
+      'At least one action is required. Specify moveToFolder, markAsRead, categories or stopProcessingRules.'
+    )
   }
 
   try {
@@ -45,11 +43,12 @@ export const handleCreateRule = async (ctx: GraphContext, args: any): Promise<an
 
     const result = await createInboxRule(ctx, accessToken, {
       name,
-      fromAddresses,
-      containsSubject,
-      hasAttachments,
+      conditions,
+      exceptions,
       moveToFolder,
       markAsRead,
+      categories,
+      stopProcessingRules,
       isEnabled,
       sequence
     })
@@ -84,8 +83,17 @@ interface CreateRuleResult {
 
 const createInboxRule = async (ctx: GraphContext, accessToken: string, ruleOptions: any): Promise<CreateRuleResult> => {
   const { graphApiEndpoint } = ctx
-  const { name, fromAddresses, containsSubject, hasAttachments, moveToFolder, markAsRead, isEnabled, sequence } =
-    ruleOptions
+  const {
+    name,
+    conditions,
+    exceptions,
+    moveToFolder,
+    markAsRead,
+    categories,
+    stopProcessingRules,
+    isEnabled,
+    sequence
+  } = ruleOptions
 
   let ruleSequence = sequence
   if (!ruleSequence) {
@@ -108,31 +116,10 @@ const createInboxRule = async (ctx: GraphContext, accessToken: string, ruleOptio
     displayName: name,
     isEnabled: isEnabled === true,
     sequence: ruleSequence,
-    conditions: {},
+    conditions,
     actions: {}
   }
-
-  if (fromAddresses) {
-    const emailAddresses = fromAddresses
-      .split(',')
-      .map((email: string) => email.trim())
-      .filter((email: string) => email)
-      .map((email: string) => ({
-        emailAddress: { address: email }
-      }))
-
-    if (emailAddresses.length > 0) {
-      rule.conditions.fromAddresses = emailAddresses
-    }
-  }
-
-  if (containsSubject) {
-    rule.conditions.subjectContains = [containsSubject]
-  }
-
-  if (hasAttachments === true) {
-    rule.conditions.hasAttachment = true
-  }
+  if (Object.keys(exceptions).length) rule.exceptions = exceptions
 
   if (moveToFolder) {
     try {
@@ -145,8 +132,6 @@ const createInboxRule = async (ctx: GraphContext, accessToken: string, ruleOptio
       }
 
       rule.actions.moveToFolder = folderId
-      const refused = await guardWrite(ctx, accessToken, 'm365_email_rule_create', { folderIds: [folderId] })
-      if (refused) return { success: false, message: '', refused }
     } catch (folderError: any) {
       return {
         success: false,
@@ -158,6 +143,17 @@ const createInboxRule = async (ctx: GraphContext, accessToken: string, ruleOptio
   if (markAsRead === true) {
     rule.actions.markAsRead = true
   }
+
+  if (categories?.length) {
+    rule.actions.assignCategories = categories
+  }
+
+  if (stopProcessingRules === true) {
+    rule.actions.stopProcessingRules = true
+  }
+
+  const refused = await guardWrite(ctx, accessToken, 'm365_email_rule_create', ruleTargets(rule))
+  if (refused) return { success: false, message: '', refused }
 
   const response = await callGraphAPI(graphApiEndpoint, accessToken, 'POST', 'me/mailFolders/inbox/messageRules', rule)
 

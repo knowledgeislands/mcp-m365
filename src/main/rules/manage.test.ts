@@ -199,3 +199,61 @@ describe('handleDeleteRule', () => {
     expect((await handleDeleteRule(ctx, { ruleId: 'r1' })).content[0].text).toBe('Error deleting rule: boom')
   })
 })
+
+describe('handleUpdateRule: native Outlook rule fields', () => {
+  it('merges sender text, a subject list, meeting conditions, stopping and exceptions', async () => {
+    const r = await handleUpdateRule(ctx, {
+      ruleName: 'News',
+      senderContains: ['example.com', ' '],
+      containsSubject: ['digest', 'weekly'],
+      isMeetingRequest: true,
+      isMeetingResponse: false,
+      stopProcessingRules: false,
+      exceptions: { senderContains: ['keep.example.com'], subjectContains: ['invoice'], isMeetingResponse: true }
+    })
+    expect(body(r).patch).toEqual({
+      conditions: {
+        subjectContains: ['digest', 'weekly'],
+        senderContains: ['example.com'],
+        isMeetingRequest: true,
+        isMeetingResponse: false
+      },
+      actions: { moveToFolder: 'f-old', stopProcessingRules: false },
+      exceptions: { senderContains: ['keep.example.com'], subjectContains: ['invoice'], isMeetingResponse: true }
+    })
+  })
+
+  it('merges exceptions into the current ones field by field, and clears a list given empty', async () => {
+    mockCall.mockImplementation(async (_e, _t, method: string) =>
+      method === 'GET'
+        ? {
+            value: [
+              {
+                id: 'r5',
+                displayName: 'Exempt',
+                exceptions: { senderContains: ['old.example.com'], isMeetingRequest: true }
+              }
+            ]
+          }
+        : {}
+    )
+    const r = await handleUpdateRule(ctx, {
+      ruleId: 'r5',
+      exceptions: { senderContains: [], isMeetingResponse: true }
+    })
+    expect(body(r).patch).toEqual({
+      exceptions: { senderContains: [], isMeetingRequest: true, isMeetingResponse: true }
+    })
+  })
+
+  it('treats an empty exceptions block as nothing to change', async () => {
+    expect((await handleUpdateRule(ctx, { ruleId: 'r1', exceptions: {} })).content[0].text).toBe(
+      'Nothing to change: give at least one field to update.'
+    )
+  })
+
+  it('still accepts a single subject string', async () => {
+    const r = await handleUpdateRule(ctx, { ruleId: 'r1', containsSubject: 'digest' })
+    expect(body(r).patch.conditions.subjectContains).toEqual(['digest'])
+  })
+})

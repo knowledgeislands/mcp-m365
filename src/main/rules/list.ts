@@ -45,9 +45,14 @@ const formatRulesList = (rules: any[], includeDetails: boolean): string => {
     const detailedRules = sortedRules.map((rule, index) => {
       let ruleText = `${index + 1}. ${rule.displayName}${rule.isEnabled ? '' : ' (Disabled)'} - Sequence: ${rule.sequence || 'N/A'}`
 
-      const conditions = formatRuleConditions(rule)
+      const conditions = formatPredicates(rule.conditions)
       if (conditions) {
         ruleText += `\n   Conditions: ${conditions}`
+      }
+
+      const exceptions = formatPredicates(rule.exceptions)
+      if (exceptions) {
+        ruleText += `\n   Exceptions: ${exceptions}`
       }
 
       const actions = formatRuleActions(rule)
@@ -68,31 +73,46 @@ const formatRulesList = (rules: any[], includeDetails: boolean): string => {
   }
 }
 
-const formatRuleConditions = (rule: any): string => {
-  const conditions: string[] = []
+const quoted = (values: unknown[]): string => values.map((v) => `"${v}"`).join(', ')
 
-  if (rule.conditions?.fromAddresses?.length > 0) {
-    const senders = rule.conditions.fromAddresses.map((addr: any) => addr.emailAddress.address).join(', ')
-    conditions.push(`From: ${senders}`)
+/** A rule's conditions or exceptions: both are Graph messageRulePredicates. */
+const formatPredicates = (predicates: any): string => {
+  const parts: string[] = []
+
+  if (predicates?.fromAddresses?.length > 0) {
+    const senders = predicates.fromAddresses.map((addr: any) => addr.emailAddress.address).join(', ')
+    parts.push(`From: ${senders}`)
   }
 
-  if (rule.conditions?.subjectContains?.length > 0) {
-    conditions.push(`Subject contains: "${rule.conditions.subjectContains.join(', ')}"`)
+  if (predicates?.senderContains?.length > 0) {
+    parts.push(`Sender contains: ${quoted(predicates.senderContains)}`)
   }
 
-  if (rule.conditions?.bodyContains?.length > 0) {
-    conditions.push(`Body contains: "${rule.conditions.bodyContains.join(', ')}"`)
+  if (predicates?.subjectContains?.length > 0) {
+    parts.push(`Subject contains: ${quoted(predicates.subjectContains)}`)
   }
 
-  if (rule.conditions?.hasAttachment === true) {
-    conditions.push('Has attachment')
+  if (predicates?.bodyContains?.length > 0) {
+    parts.push(`Body contains: ${quoted(predicates.bodyContains)}`)
   }
 
-  if (rule.conditions?.importance) {
-    conditions.push(`Importance: ${rule.conditions.importance}`)
+  if (predicates?.hasAttachment === true) {
+    parts.push('Has attachment')
   }
 
-  return conditions.join('; ')
+  if (predicates?.importance) {
+    parts.push(`Importance: ${predicates.importance}`)
+  }
+
+  if (predicates?.isMeetingRequest === true) {
+    parts.push('Meeting request')
+  }
+
+  if (predicates?.isMeetingResponse === true) {
+    parts.push('Meeting response')
+  }
+
+  return parts.join('; ')
 }
 
 const formatRuleActions = (rule: any): string => {
@@ -110,6 +130,10 @@ const formatRuleActions = (rule: any): string => {
     actions.push('Mark as read')
   }
 
+  if (rule.actions?.assignCategories?.length > 0) {
+    actions.push(`Assign categories: ${rule.actions.assignCategories.join(', ')}`)
+  }
+
   if (rule.actions?.markImportance) {
     actions.push(`Mark importance: ${rule.actions.markImportance}`)
   }
@@ -121,6 +145,10 @@ const formatRuleActions = (rule: any): string => {
 
   if (rule.actions?.delete === true) {
     actions.push('Delete')
+  }
+
+  if (rule.actions?.stopProcessingRules === true) {
+    actions.push('Stop processing more rules')
   }
 
   return actions.join('; ')

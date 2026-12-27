@@ -9,6 +9,7 @@ import { errorText } from '../../utils/results.js'
 import { getFolderIdByName } from '../folder/folder-utils.js'
 import { callGraphAPI, type GraphContext } from '../graph-client/index.js'
 import { guardWrite, type WriteTargets } from '../protected/index.js'
+import { conditionFields, exceptionFields } from './fields.js'
 import { getInboxRules } from './list.js'
 
 const RULES_ENDPOINT = 'me/mailFolders/inbox/messageRules'
@@ -64,8 +65,8 @@ const failure = (action: string, error: any) =>
 
 /**
  * `m365_email_rule_update`: rename, enable or disable, reorder, or change a
- * rule's conditions and actions. Conditions and actions are merged into the
- * rule's current ones, so a field left out keeps its value.
+ * rule's conditions, exceptions and actions. Each is merged into the rule's
+ * current ones, so a field left out keeps its value; an empty list clears one.
  */
 export const handleUpdateRule = async (ctx: GraphContext, args: any): Promise<any> => {
   const dry_run = args.dry_run !== false
@@ -82,16 +83,8 @@ export const handleUpdateRule = async (ctx: GraphContext, args: any): Promise<an
       )
     }
 
-    const conditions: Record<string, unknown> = {}
-    if (args.fromAddresses !== undefined) {
-      conditions.fromAddresses = String(args.fromAddresses)
-        .split(',')
-        .map((a: string) => a.trim())
-        .filter(Boolean)
-        .map((address: string) => ({ emailAddress: { address } }))
-    }
-    if (args.containsSubject !== undefined) conditions.subjectContains = [args.containsSubject]
-    if (args.hasAttachments !== undefined) conditions.hasAttachment = args.hasAttachments
+    const conditions = conditionFields(args)
+    const exceptions = exceptionFields(args.exceptions)
 
     const actions: Record<string, unknown> = {}
     if (args.moveToFolder !== undefined) {
@@ -101,6 +94,7 @@ export const handleUpdateRule = async (ctx: GraphContext, args: any): Promise<an
     }
     if (args.markAsRead !== undefined) actions.markAsRead = args.markAsRead
     if (args.categories !== undefined) actions.assignCategories = args.categories
+    if (args.stopProcessingRules !== undefined) actions.stopProcessingRules = args.stopProcessingRules
 
     const patch: Record<string, unknown> = {}
     if (args.name !== undefined) patch.displayName = args.name
@@ -108,6 +102,7 @@ export const handleUpdateRule = async (ctx: GraphContext, args: any): Promise<an
     if (args.sequence !== undefined) patch.sequence = args.sequence
     if (Object.keys(conditions).length) patch.conditions = { ...(rule.conditions ?? {}), ...conditions }
     if (Object.keys(actions).length) patch.actions = { ...(rule.actions ?? {}), ...actions }
+    if (Object.keys(exceptions).length) patch.exceptions = { ...(rule.exceptions ?? {}), ...exceptions }
     if (!Object.keys(patch).length) return errorText('Nothing to change: give at least one field to update.')
 
     const refused = await guardWrite(

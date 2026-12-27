@@ -77,10 +77,10 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 | `m365_email_search_folders_list` | List search folders under a folder or across the mailbox.             |
 | `m365_email_search_folder_create` | Create a search folder; a duplicate name under its parent is refused. ¶ |
 | `m365_email_search_folder_delete` | Preview, then delete a search folder; any other folder is refused.   |
-| `m365_email_rules_list`        | List inbox rules.                                                       |
-| `m365_email_rule_create`       | Create inbox rule.                                                      |
+| `m365_email_rules_list`        | List inbox rules; `includeDetails` adds conditions, exceptions, actions. |
+| `m365_email_rule_create`       | Create an inbox rule. ‖                                                 |
 | `m365_email_rules_reorder`     | Change the execution order of an existing inbox rule.                   |
-| `m365_email_rule_update`       | Preview, then rename, enable or disable, reorder or change a rule. ‡ §   |
+| `m365_email_rule_update`       | Preview, then rename, enable or disable, reorder or change a rule. ‡ § ‖ |
 | `m365_email_rule_delete`       | Preview, then delete an inbox rule. ‡                                    |
 
 † Searches by `query`, `subject`, `from`, `to`, flags and date range (`receivedAfter`/`receivedBefore`), in inbox, folder path, or explicit folder ID. Every term given is applied together as one Graph search and none is dropped or relaxed: a search Graph rejects, or a term with nothing searchable left once quotes are removed, is returned as an error rather than as other mail. The result names the exact Graph search it ran.
@@ -88,6 +88,8 @@ Tool results follow the standard MCP shape (`{ content: [{ type: 'text', text: '
 ‡ The inbox rule tools need the `MailboxSettings.ReadWrite` scope, which the default scope list does not request; add it through `MCP_M365_SCOPES` and sign in again.
 
 § It refuses to enable a rule that forwards or redirects mail, since Exchange would then send on the rule's behalf.
+
+‖ Both take the Graph rule fields a native Outlook rule needs: `senderContains`, sender text such as a domain; `containsSubject`, one string or a list; `isMeetingRequest` and `isMeetingResponse`; `categories`; `stopProcessingRules`, which may be a rule's only action, so an exemption rule can sit ahead of later rules; and an `exceptions` block with `senderContains`, `subjectContains`, `isMeetingRequest` and `isMeetingResponse`. On update each field given replaces that field alone, and an empty list clears it. Neither tool can make a rule forward or redirect mail.
 
 ¶ A search folder is a saved search over its source folders and holds no mail. Pass `sourceFolders: ["msgfolderroot"]` with `includeNestedFolders: true` to search the whole mailbox; [Search folders](docs/guides/user/search-folders.md) has the details.
 

@@ -436,3 +436,130 @@ describe('handleCreateRule', () => {
     expect(r.content[0].text).toMatch(/Error creating rule: boom/)
   })
 })
+
+describe('handleCreateRule: native Outlook rule fields', () => {
+  const create = async (args: Record<string, unknown>) => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockCallGraphAPI.mockResolvedValueOnce({ value: [] }) // listing for sequence
+    mockCallGraphAPI.mockResolvedValueOnce({ id: 'newrule' }) // POST
+    const r = await handleCreateRule(ctx, args)
+    const post = mockCallGraphAPI.mock.calls.find((c) => c[2] === 'POST')
+    return { r, rule: post?.[4] }
+  }
+
+  it('sends sender text, a subject list, meeting conditions, categories, stopping and exceptions', async () => {
+    const { rule } = await create({
+      name: 'Exempt',
+      senderContains: [' example.com ', ''],
+      containsSubject: ['sign-in code', 'verification'],
+      isMeetingRequest: true,
+      isMeetingResponse: true,
+      categories: ['Legal'],
+      stopProcessingRules: true,
+      exceptions: {
+        senderContains: ['keep.example.com'],
+        subjectContains: ['invoice'],
+        isMeetingRequest: true,
+        isMeetingResponse: false
+      }
+    })
+    expect(rule.conditions).toEqual({
+      senderContains: ['example.com'],
+      subjectContains: ['sign-in code', 'verification'],
+      isMeetingRequest: true,
+      isMeetingResponse: true
+    })
+    expect(rule.actions).toEqual({ assignCategories: ['Legal'], stopProcessingRules: true })
+    expect(rule.exceptions).toEqual({
+      senderContains: ['keep.example.com'],
+      subjectContains: ['invoice'],
+      isMeetingRequest: true
+    })
+  })
+
+  it('creates a rule whose only action is to stop later rules', async () => {
+    const { r, rule } = await create({ name: 'Stop', isMeetingRequest: true, stopProcessingRules: true })
+    expect(r.content[0].text).toMatch(/Successfully created rule "Stop"/)
+    expect(rule.actions).toEqual({ stopProcessingRules: true })
+  })
+
+  it('creates a rule whose only action is to assign categories', async () => {
+    const { rule } = await create({ name: 'Tag', senderContains: ['example.com'], categories: ['Legal'] })
+    expect(rule.actions).toEqual({ assignCategories: ['Legal'] })
+  })
+
+  it('omits empty exceptions', async () => {
+    const { rule } = await create({
+      name: 'R',
+      senderContains: ['example.com'],
+      markAsRead: true,
+      exceptions: { senderContains: [], isMeetingRequest: false }
+    })
+    expect(rule.exceptions).toBeUndefined()
+  })
+
+  it.each([
+    ['empty sender text', { senderContains: [' '] }],
+    ['an empty subject list', { containsSubject: [] }],
+    ['false meeting flags', { isMeetingRequest: false, isMeetingResponse: false }]
+  ])('refuses %s as the only condition', async (_label, extra) => {
+    const r = await handleCreateRule(ctx, { name: 'R', markAsRead: true, ...extra })
+    expect(r.content[0].text).toMatch(/At least one condition/)
+  })
+
+  it.each([
+    ['stopProcessingRules false', { stopProcessingRules: false }],
+    ['no categories', { categories: [] }]
+  ])('refuses %s as the only action', async (_label, extra) => {
+    const r = await handleCreateRule(ctx, { name: 'R', senderContains: ['example.com'], ...extra })
+    expect(r.content[0].text).toMatch(/At least one action/)
+  })
+})
+
+describe('handleListRules: native Outlook rule fields', () => {
+  it('shows sender text, meeting conditions, categories, stopping and exceptions', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockCallGraphAPI.mockResolvedValue({
+      value: [
+        {
+          id: 'r1',
+          displayName: 'Exempt',
+          isEnabled: true,
+          sequence: 2,
+          conditions: {
+            senderContains: ['example.com', 'example.org'],
+            subjectContains: ['code', 'verify'],
+            isMeetingRequest: true,
+            isMeetingResponse: true
+          },
+          actions: { assignCategories: ['Legal', 'Kind/News'], stopProcessingRules: true },
+          exceptions: {
+            fromAddresses: [{ emailAddress: { address: 'a@example.com' } }],
+            senderContains: ['keep.example.com'],
+            subjectContains: ['invoice'],
+            isMeetingRequest: true,
+            isMeetingResponse: true
+          }
+        }
+      ]
+    })
+    const text = (await handleListRules(ctx, { includeDetails: true })).content[0].text
+    expect(text).toContain(
+      'Conditions: Sender contains: "example.com", "example.org"; Subject contains: "code", "verify"; Meeting request; Meeting response'
+    )
+    expect(text).toContain('Actions: Assign categories: Legal, Kind/News; Stop processing more rules')
+    expect(text).toContain(
+      'Exceptions: From: a@example.com; Sender contains: "keep.example.com"; Subject contains: "invoice"; Meeting request; Meeting response'
+    )
+  })
+
+  it('omits the exceptions line when a rule has none', async () => {
+    mockEnsureAuthenticated.mockResolvedValue('tok')
+    mockCallGraphAPI.mockResolvedValue({
+      value: [{ id: 'r1', displayName: 'R', sequence: 1, conditions: { isMeetingRequest: false }, exceptions: null }]
+    })
+    const text = (await handleListRules(ctx, { includeDetails: true })).content[0].text
+    expect(text).not.toContain('Exceptions:')
+    expect(text).not.toContain('Meeting request')
+  })
+})

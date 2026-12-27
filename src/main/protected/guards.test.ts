@@ -184,6 +184,12 @@ const CASES: Array<{
     allowed: () => handleCreateRule(ctx, { name: 'R', containsSubject: 'x', moveToFolder: 'Plain' })
   },
   {
+    tool: 'm365_email_rule_create',
+    refused: () => handleCreateRule(ctx, { name: 'R', senderContains: ['example.com'], categories: ['EVIDENCE'] }),
+    targets: ['EVIDENCE'],
+    allowed: () => handleCreateRule(ctx, { name: 'R', senderContains: ['example.com'], categories: ['Other'] })
+  },
+  {
     tool: 'm365_email_rules_reorder',
     refused: () => handleEditRuleSequence(ctx, { ruleName: 'Into Legal', sequence: 5 }),
     targets: ['legal-sub'],
